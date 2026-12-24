@@ -5,6 +5,7 @@ import LinkList from "@/components/LinkList.astro";
 import type { LinkListItem } from "@/components/LinkList.astro";
 import Layout from "@/layouts/Layout.astro";
 import { Code } from "@/utils/code";
+import { showDrafts } from "@/utils/drafts";
 
 const tagEntries = await getCollection("tags");
 const tagDescriptions = new Map(tagEntries.map((t) => [t.id, t.data.description]));
@@ -15,9 +16,7 @@ export const prerender = false;
 const selectedTag = Astro.url.searchParams.get("tag");
 
 // Get all blog posts
-const publishedPosts = (
-  await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft)
-)
+const publishedPosts = (await getCollection("blog", ({ data }) => showDrafts || !data.draft))
   .map((post) => ({
     ...post,
     code: post.data.code ? post.data.code.toUpperCase() : Code.fromId(post.id).toString(),

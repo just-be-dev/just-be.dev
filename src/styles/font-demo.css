@@ -1,0 +1,323 @@
+/*
+ * Step-by-step font animations, src/components/FontDemo.astro. Built from the same parts as the
+ * home page timeline (tracks.css): a ruler, a readout, lanes, and a playhead with a dithered trail.
+ *
+ * Sizes are multiples of 5.5px, so Departure Mono stays on whole device pixels on 2x screens.
+ */
+.fd {
+  --fd-hit: var(--sig-projects);
+  --fd-miss: var(--sig-talks);
+  --fd-note: var(--sig-blog);
+  container-type: inline-size;
+  position: relative;
+  margin: 1lh 0 2lh;
+  padding: calc(7px + 0.5lh) 0 1lh;
+  border-bottom: 2px solid var(--background3);
+  color: var(--foreground0);
+  outline: none;
+}
+/* The ruler from page headers: a tick every 1ch, longer every 10ch */
+.fd::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background:
+    repeating-linear-gradient(90deg, var(--foreground2) 0 1px, transparent 1px 10ch) 0 0 / 100% 7px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--background3) 0 1px, transparent 1px 1ch) 0 0 / 100% 4px
+      no-repeat;
+  content: "";
+}
+.fd:focus-visible {
+  outline: 1px solid var(--foreground0);
+  outline-offset: 0.5ch;
+}
+/* the site sets a font size on every element, so inherit it back in here */
+.fd * {
+  font-size: inherit;
+  line-height: inherit;
+}
+.fd-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1ch;
+  margin-bottom: 0.5lh;
+}
+.fd-title {
+  min-width: 0;
+  padding-inline: 0.5ch;
+  overflow: hidden;
+  color: var(--sig-ink);
+  background: var(--signal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-count {
+  color: var(--foreground2);
+}
+.fd-stage {
+  overflow: hidden;
+}
+.fd .fd-row {
+  --w: min(3ch, calc(100cqw / var(--n)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--w));
+}
+.fd .fd-row + .fd-row {
+  margin-top: 0.25rem;
+}
+.fd .fd-row.big {
+  --w: min(2.5rem, calc(100cqw / var(--n)));
+  --size: min(33px, calc(100cqw / var(--n) / 0.7));
+  font-size: var(--size);
+  font-size: round(down, var(--size), 5.5px);
+  grid-template-rows: 1.5rem 2.75rem 1.25rem;
+}
+.fd .fd-row.tight {
+  --w: min(1ch, calc(100cqw / var(--n)));
+  --size: min(22px, calc(100cqw / var(--n) / 0.637));
+  font-size: var(--size);
+  font-size: round(down, var(--size), 5.5px);
+  grid-template-rows: 1.5rem 2rem 1.25rem;
+}
+.fd .fd-row.word {
+  --w: min(7ch, calc(100cqw / var(--n)));
+  --size: min(16.5px, calc(100cqw / var(--n) / 3.05));
+  font-size: var(--size);
+  font-size: round(down, var(--size), 5.5px);
+  grid-template-rows: 0.25rem 1.75rem 1.25rem;
+}
+.fd-g {
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid transparent;
+  white-space: pre;
+}
+.fd-row:not(.tight) > .fd-g {
+  border-bottom-color: var(--background3);
+  margin-right: 2px;
+}
+.fd-g.look {
+  background: var(--background2);
+}
+.fd-g.mark {
+  border-bottom-color: var(--fd-note) !important;
+  color: var(--fd-note);
+  box-shadow: 0 1px var(--fd-note);
+}
+.fd-g.on {
+  color: var(--sig-ink);
+  background: var(--fd-hit);
+}
+.fd-g.cover {
+  color: var(--foreground0);
+  background: var(--foreground0);
+  border-color: var(--foreground0) !important;
+  margin-right: 0 !important;
+}
+.fd-g.strike {
+  text-decoration: line-through 2px var(--fd-miss);
+}
+.fd-g.red {
+  color: var(--fd-miss);
+}
+.fd-g.green {
+  color: var(--fd-hit);
+}
+.fd-g.blue {
+  color: var(--fd-note);
+}
+.fd-g.magenta {
+  color: var(--sig-research);
+}
+.fd-g.none {
+  border-color: transparent !important;
+}
+.fd-g.chip {
+  background: var(--background2);
+}
+.fd-g.f40 {
+  color: #f40;
+}
+.fd .fd-tag {
+  grid-row: 1;
+  align-self: end;
+  color: var(--fd-note);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.fd .fd-tag.r {
+  justify-self: end;
+}
+.fd .fd-tag.on {
+  color: var(--fd-hit);
+}
+.fd .fd-tag.red {
+  color: var(--fd-miss);
+  font-size: 22px;
+}
+.fd .fd-caret {
+  grid-row: 3;
+  font-size: 11px;
+  text-align: center;
+}
+.fd-line {
+  min-height: 1lh;
+  white-space: pre;
+}
+.fd-line.wrap {
+  white-space: normal;
+}
+.fd-line b.hit {
+  color: var(--fd-hit);
+}
+.fd-line b.miss {
+  color: var(--fd-miss);
+}
+.fd-line i {
+  color: var(--foreground2);
+  font-style: normal;
+}
+.fd-line .invhit {
+  color: var(--sig-ink);
+  background: var(--fd-hit);
+}
+.fd-line .sel {
+  background: var(--background2);
+}
+.fd-net {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.fd-net s {
+  width: 5px;
+  height: 5px;
+  background: var(--background2);
+}
+.fd-net s.on {
+  background: var(--fd-hit);
+  outline: 2px solid var(--fd-hit);
+}
+.fd-net s.sp {
+  width: 100%;
+  height: 6px;
+  background: none;
+}
+.fd-sw {
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 15px));
+  gap: 1px;
+}
+.fd-sw s {
+  aspect-ratio: 1;
+}
+.fd-sw s.off {
+  opacity: 0.2;
+}
+.fd .fd-say {
+  min-height: 4.5lh;
+  margin: 1lh 0 0;
+}
+.fd-ctl {
+  display: flex;
+  align-items: center;
+  gap: 0 1ch;
+  margin-block: 0.5lh;
+  user-select: none;
+}
+.fd-ctl button {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 4ch;
+  height: 2lh;
+  color: var(--foreground0);
+  cursor: pointer;
+}
+.fd-ctl button:hover,
+.fd-ctl button:focus-visible {
+  color: var(--background0);
+  background: var(--foreground0);
+}
+.fd-ctl button[aria-disabled="true"] {
+  color: var(--background3);
+  background: none;
+  cursor: default;
+}
+.fd-ctl button[aria-disabled="true"]:focus-visible {
+  outline: 1px solid var(--foreground0);
+}
+.fd-bar {
+  flex: 1;
+  padding-inline: 1ch;
+  overflow: clip;
+  cursor: crosshair;
+}
+.fd-lane {
+  display: block;
+  position: relative;
+  height: 2lh;
+  background: linear-gradient(var(--background3), var(--background3)) center / 100% 1px no-repeat;
+}
+.fd-mark {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  background: var(--background3);
+}
+.fd-mark.past {
+  background: var(--signal);
+}
+.fd-mark.on {
+  background: var(--foreground0);
+}
+.fd-playhead {
+  position: absolute;
+  inset-block: 0.5lh;
+  width: 1px;
+  background: var(--foreground0);
+}
+.fd-playhead::before {
+  position: absolute;
+  inset-block: 0;
+  right: 1px;
+  width: 24px;
+  background: repeating-conic-gradient(transparent 0 25%, var(--background3) 0 50%) 0 0 / 4px 4px;
+  content: "";
+  opacity: 0.6;
+}
+.fd .fd-fine {
+  margin: 0;
+  color: var(--foreground2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fd .new {
+    animation: fd-swap 0.35s steps(3, jump-none);
+  }
+  .fd-playhead {
+    transition: left 0.2s steps(4);
+  }
+  @keyframes fd-swap {
+    0%,
+    60% {
+      color: var(--background0);
+      background: var(--foreground0);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .fd-mark.on,
+  .fd-playhead {
+    background: CanvasText;
+  }
+}
+@container (max-width: 480px) {
+  .fd .fd-say {
+    min-height: 7.5lh;
+  }
+}

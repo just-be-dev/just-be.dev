@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import LinkList from "@/components/LinkList.astro";
 import type { LinkListItem } from "@/components/LinkList.astro";
 import { Code } from "@/utils/code";
+import { showDrafts } from "@/utils/drafts";
 
 interface Props {
   limit?: number;
@@ -11,7 +12,7 @@ interface Props {
 const { limit = 5 } = Astro.props;
 
 // Get latest published blog posts
-const latestPosts = (await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft))
+const latestPosts = (await getCollection("blog", ({ data }) => showDrafts || !data.draft))
   .map((post) => ({
     ...post,
     code: post.data.code ? post.data.code.toUpperCase() : Code.fromId(post.id).toString(),

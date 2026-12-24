@@ -1,0 +1,23 @@
+---
+/**
+ * A picture with a light and a dark version. The dark one sits beside the light one, with "-dark"
+ * before the extension.
+ * In a post: ::themed-image{src="/images/post/name.webp" width="460" height="126" alt="..."}
+ */
+interface Props {
+  src: string;
+  alt: string;
+  width: string | number;
+  height: string | number;
+}
+
+const { src, alt, width, height } = Astro.props;
+const dark = src.replace(/(\.\w+)$/, "-dark$1");
+---
+
+<p>
+  <picture>
+    <source srcset={dark} media="screen and (prefers-color-scheme: dark)" />
+    <img {src} {alt} {width} {height} loading="lazy" decoding="async" />
+  </picture>
+</p>

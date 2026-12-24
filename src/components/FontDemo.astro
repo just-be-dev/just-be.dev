@@ -1,0 +1,29 @@
+---
+/**
+ * A step-by-step animation of how one of the fonts in "Something Weird Is Happening With Fonts"
+ * works.
+ * In a post: ::font-demo{name="stet"}
+ *
+ * The styles are in src/styles/font-demo.css, which the blog post page imports. A <style> here would
+ * be dropped, since posts bring components in through MDX.
+ */
+import { demos, type DemoName } from "@/client/font-demos";
+import { drawStill } from "@/client/font-demos/engine";
+
+interface Props {
+  name: DemoName;
+}
+
+const { name } = Astro.props;
+---
+
+<div class="fd not-prose" data-font-demo={name} set:html={drawStill(demos[name])} />
+
+<script>
+  import { demos, type DemoName } from "@/client/font-demos";
+  import { FontDemo } from "@/client/font-demos/engine";
+
+  for (const el of document.querySelectorAll<HTMLElement>("[data-font-demo]")) {
+    new FontDemo(el, demos[el.dataset.fontDemo as DemoName]);
+  }
+</script>
