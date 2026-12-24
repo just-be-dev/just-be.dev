@@ -201,7 +201,8 @@
   box-sizing: border-box;
   cursor: pointer;
   min-width: 4ch;
-  height: 2lh;
+  /* lh is already doubled here by the line-height below */
+  height: 1lh;
   line-height: 2lh;
   text-align: center;
   color: var(--foreground0, #000);
