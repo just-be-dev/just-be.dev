@@ -8,6 +8,7 @@ import BlueskyComments from "@/components/BlueskyComments.astro";
 import MDContent from "@/components/MDContent.astro";
 import Layout from "@/layouts/Layout.astro";
 import { Code } from "@/utils/code";
+import "@/styles/font-demo.css";
 
 const tagEntries = await getCollection("tags");
 const tagDescriptions = new Map(tagEntries.map((t) => [t.id, t.data.description]));

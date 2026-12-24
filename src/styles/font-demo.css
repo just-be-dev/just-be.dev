@@ -1,0 +1,280 @@
+/* Step-by-step font animations. See src/components/FontDemo.astro. */
+.fd {
+  --fd-hit: var(--color-green-0, #00aa00);
+  --fd-miss: var(--color-red-0, #aa0000);
+  --fd-note: var(--color-blue-0, #0000aa);
+  container-type: inline-size;
+  position: relative;
+  margin: 1lh 0 2lh;
+  padding: 1.25lh 2ch 1lh;
+  border: 2px solid var(--foreground2, #888);
+  color: var(--foreground0, #000);
+  background: var(--background0, #fff);
+  outline: none;
+}
+.fd:focus-visible {
+  border-color: var(--foreground0, #000);
+}
+/* the site sets a font size on every element, so inherit it back in here */
+.fd * {
+  font-size: inherit;
+  line-height: inherit;
+}
+.fd-title {
+  position: absolute;
+  top: -0.5lh;
+  left: 1ch;
+  max-width: calc(100% - 2ch);
+  padding: 0 1ch;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--background0, #fff);
+  background: var(--foreground0, #000);
+}
+.fd-stage {
+  overflow: hidden;
+}
+.fd .fd-row {
+  --w: min(3ch, calc(100cqw / var(--n)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--w));
+  line-height: 1.5;
+}
+.fd .fd-row + .fd-row {
+  margin-top: 0.25rem;
+}
+.fd .fd-row.big {
+  --w: min(2rem, calc(100cqw / var(--n)));
+  font-size: min(1.625rem, calc(100cqw / var(--n) / 0.85));
+  grid-template-rows: 1.5rem 2.5rem 1.25rem;
+}
+.fd .fd-row.tight {
+  --w: min(1ch, calc(100cqw / var(--n)));
+  font-size: min(1.125rem, calc(100cqw / var(--n) / 0.602));
+  grid-template-rows: 1.5rem 1.75rem 1.25rem;
+}
+.fd-g {
+  grid-row: 2;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  border-bottom: 2px solid transparent;
+  white-space: pre;
+}
+.fd-row:not(.tight) > .fd-g {
+  border-bottom-color: var(--background2, #bbb);
+  margin-right: 2px;
+}
+.fd-g.look {
+  background: var(--background1, #ddd);
+}
+.fd-g.mark {
+  border-bottom-color: var(--fd-note) !important;
+  color: var(--fd-note);
+  font-weight: 700;
+}
+.fd-g.on {
+  color: var(--background0, #fff);
+  background: var(--fd-hit);
+  font-weight: 700;
+}
+.fd-g.cover {
+  color: var(--foreground0, #000);
+  background: var(--foreground0, #000);
+  border-color: var(--foreground0, #000) !important;
+  margin-right: 0 !important;
+}
+.fd-g.dim {
+  color: var(--foreground2, #888);
+}
+.fd-g.strike {
+  text-decoration: line-through 2px var(--fd-miss);
+}
+.fd-g.red {
+  color: var(--fd-miss);
+}
+.fd-g.green {
+  color: var(--fd-hit);
+}
+.fd-g.blue {
+  color: var(--fd-note);
+}
+.fd-g.magenta {
+  color: var(--color-magenta-0, #aa00aa);
+}
+.fd-tag {
+  grid-row: 1;
+  font-size: 0.8125rem !important;
+  white-space: nowrap;
+  color: var(--fd-note);
+  align-self: end;
+}
+.fd-tag.r {
+  justify-self: end;
+}
+.fd-tag.on {
+  color: var(--fd-hit);
+  font-weight: 700;
+}
+.fd-tag.red {
+  color: var(--fd-miss);
+  font-style: italic;
+  font-size: 1rem !important;
+}
+.fd-caret {
+  grid-row: 3;
+  text-align: center;
+  font-size: 0.875rem !important;
+}
+.fd-line {
+  white-space: pre;
+  min-height: 1lh;
+}
+.fd-line b.hit {
+  color: var(--fd-hit);
+}
+.fd-line b.miss {
+  color: var(--fd-miss);
+}
+.fd-line i {
+  font-style: normal;
+  color: var(--foreground2, #888);
+}
+.fd-line b.note {
+  color: var(--fd-note);
+}
+.fd-line .inv {
+  color: var(--background0, #fff);
+  background: var(--foreground0, #000);
+}
+.fd-line .invhit {
+  color: var(--background0, #fff);
+  background: var(--fd-hit);
+  font-weight: 700;
+}
+.fd-line .sel {
+  background: var(--background1, #ddd);
+}
+.fd-line.wrap {
+  white-space: normal;
+}
+.fd-gap {
+  height: 0.5lh;
+}
+.fd-net {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.fd-net s {
+  width: 5px;
+  height: 5px;
+  background: var(--background1, #ddd);
+}
+.fd-net s.on {
+  background: var(--fd-hit);
+  outline: 2px solid var(--fd-hit);
+}
+.fd-net s.sp {
+  width: 100%;
+  height: 6px;
+  background: none;
+}
+.fd-say {
+  margin: 1lh 0 0 !important;
+  min-height: 4.5lh;
+}
+.fd-say b {
+  font-weight: 700;
+}
+.fd-ctl {
+  display: flex;
+  align-items: center;
+  gap: 0 1ch;
+  margin-top: 0.5lh;
+  user-select: none;
+}
+.fd-ctl button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-width: 4ch;
+  height: 2lh;
+  line-height: 2lh;
+  text-align: center;
+  color: var(--foreground0, #000);
+  font-family: inherit;
+}
+.fd-ctl button:hover,
+.fd-ctl button:focus-visible {
+  color: var(--background0, #fff);
+  background: var(--foreground0, #000);
+}
+.fd-ctl button[aria-disabled="true"] {
+  color: var(--background2, #bbb);
+  background: none;
+  cursor: default;
+}
+.fd-bar {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fd-count {
+  color: var(--foreground2, #888);
+  white-space: nowrap;
+}
+.fd-fine {
+  margin: 0.5lh 0 0 !important;
+  color: var(--foreground1, #444);
+  font-size: 0.8125rem !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fd .new {
+    animation: fd-swap 0.35s steps(3, jump-none);
+  }
+  @keyframes fd-swap {
+    0% {
+      color: var(--background0, #fff);
+      background: var(--foreground0, #000);
+    }
+    60% {
+      color: var(--background0, #fff);
+      background: var(--foreground0, #000);
+    }
+  }
+}
+@container (max-width: 480px) {
+  .fd-say {
+    min-height: 7.5lh;
+  }
+}
+.fd .fd-row.word {
+  --w: min(7ch, calc(100cqw / var(--n)));
+  font-size: min(1rem, calc(100cqw / var(--n) / 3.3));
+  grid-template-rows: 0.25rem 1.75rem 1.25rem;
+}
+.fd-g.none {
+  border-color: transparent !important;
+}
+.fd-g.chip {
+  background: var(--background1, #ddd);
+}
+.fd-g.f40 {
+  color: #f40;
+  font-size: 1.25em !important;
+}
+.fd-sw {
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 14px));
+  gap: 1px;
+}
+.fd-sw s {
+  aspect-ratio: 1;
+}
+.fd-sw s.off {
+  opacity: 0.12;
+}
