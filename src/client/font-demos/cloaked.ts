@@ -140,7 +140,7 @@ export const cloaked: Demo = {
       ],
     },
     {
-      say: '<b>The last rules draw the answer.</b> Every letter in a name gets swapped for a black box. The text underneath is still "Will Smith", so copying it gives you the name.',
+      say: '<b>The last rules draw the answer.</b> Every letter in a name gets swapped for a solid box. The text underneath is still "Will Smith", so copying it gives you the name.',
       frames: [
         ...scan(10, (i) => both({}, { cls: { ...range(0, 9, "on"), ...range(0, i, "cover") } })),
       ],

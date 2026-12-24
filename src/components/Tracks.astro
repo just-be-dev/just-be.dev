@@ -12,6 +12,7 @@
  */
 import { getCollection } from "astro:content";
 import { Code } from "@/utils/code";
+import { showDrafts } from "@/utils/drafts";
 
 type Shape = "square" | "plus" | "diamond" | "cross" | "ring" | "tick";
 
@@ -43,7 +44,6 @@ const glyphs: Record<Exclude<Shape, "tick">, string> = {
   ring: "M0 0h9v9h-9zM2 2v5h5v-5z",
 };
 
-const showDrafts = import.meta.env.DEV;
 const [blog, projects, research, talks, devtools] = await Promise.all([
   getCollection("blog", ({ data }) => showDrafts || !data.draft),
   getCollection("projects"),

@@ -18,7 +18,7 @@ Let's look at all six, then build up how they work from scratch. You don't need 
 
 ## The Fonts
 
-![Six lines of plain text drawn with Geist Mono Highlight, Geist Hex, Geist Charts, Geist Shortcuts, Stet, and Moonotype](/images/weird-fonts/showcase.webp)
+::themed-image{src="/images/weird-fonts/showcase.webp" width="560" height="509" alt="Six lines of plain text drawn with Geist Mono Highlight, Geist Hex, Geist Charts, Geist Shortcuts, Stet, and Moonotype"}
 
 Those are all plain text, rendered in Chrome with four of the six projects.
 
@@ -106,7 +106,7 @@ A _lookup_ is a group of rules. The shaper walks the line from left to right, an
 s a y space quotedbl.open h.str i.str quotedbl.close space o k
 ```
 
-![The same line of code in Geist Mono and in the demo font, where both quoted strings are green](/images/weird-fonts/strings.webp)
+::themed-image{src="/images/weird-fonts/strings.webp" width="460" height="126" alt="The same line of code in Geist Mono and in the demo font, where both quoted strings are green"}
 
 That's a state machine! `GSUB` has no variables, so the state lives in _which glyph you're looking at_. An `h` inside a string and an `h` outside of one are two different glyphs that happen to have the same outline.
 
@@ -147,7 +147,7 @@ feature kern {
 
 Type `$ hi` and the `i` gets replaced with _seven_ glyphs. The first is still an `i`. The next five spell out "hello", shifted four characters back and one line down. The last one is invisible and moves the pen back to where it was, so whatever you type next lands in the right spot.
 
-![The line "$ hi and more text" in Geist Mono and in the demo font, which draws "hello" underneath](/images/weird-fonts/hello.webp)
+::themed-image{src="/images/weird-fonts/hello.webp" width="460" height="159" alt='The line "$ hi and more text" in Geist Mono and in the demo font, which draws "hello" underneath'}
 
 The browser has no idea any of this happened. As far as it knows, that's one line of text. That's why Moonotype tells you to leave room under your program.
 
@@ -191,7 +191,7 @@ lookup layer_two {
 
 The first lookup finds a last name and swaps its capital for a twin that looks the same but means "a last name starts here." The second one looks for "Will" followed by that flag. (The full version has a few more rules, to skip "Smithson" and clean up the flags.)
 
-!["Will you call Will Smith?" in the demo font, with only the second Will in red](/images/weird-fonts/neuron.webp)
+::themed-image{src="/images/weird-fonts/neuron.webp" width="460" height="126" alt='"Will you call Will Smith?" in the demo font, with only the second Will in red'}
 
 So a neuron is a rule, firing is a glyph swap, and a layer is a lookup. The next layer reads the swapped glyphs just like it reads letters. Cloaked describes doing this for all 862 neurons with a compiler that writes the rules out. Temporary glyphs carry each answer to the next step and get removed before anything is drawn.
 
@@ -238,7 +238,7 @@ Glyph IDs are 16 bits, so a font maxes out at 65,535 glyphs. Geist Mono Highligh
 
 **Letter spacing turns it off.** CSS says that browsers [shouldn't apply optional ligatures](https://drafts.csswg.org/css-text-3/#letter-spacing-property) when `letter-spacing` isn't zero, and Chrome drops `calt` along with them. Setting `font-feature-settings: "calt"` yourself brings it back. Geist Mono Highlight gets around this by hanging its rules on `rlig`, for _required_ ligatures, which stays on.
 
-![The string font on one line, wrapped onto two lines, and with letter spacing](/images/weird-fonts/wrap.webp)
+::themed-image{src="/images/weird-fonts/wrap.webp" width="460" height="228" alt="The string font on one line, wrapped onto two lines, and with letter spacing"}
 
 **It's only paint.** Copy, search, and screen readers all still get the original text. A font that covers up an API key hides it from people looking at your screen and that's it. Cloaked and Blake both say so, to their credit.
 

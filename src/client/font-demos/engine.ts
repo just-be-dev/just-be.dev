@@ -50,6 +50,10 @@ interface Seen {
   next: Map<string, string>;
 }
 
+/** Departure Mono has no replay arrow, so this one is drawn on the same kind of grid. */
+const REPLAY =
+  '<svg viewBox="0 0 9 9" width="13.5" height="13.5" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1h1v-1h1v4h-4v-1h2v-1h-3v1h-1v3h1v1h3v-1h1v-1h2v1h-1v1h-1v1h-1v1h-4v-1h-1v-1h-1v-5h1v-1h1z"/></svg>';
+
 const esc = (s: string) =>
   s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c);
 
@@ -99,7 +103,7 @@ const drawRows = (rows: Row[], seen: Seen = { next: new Map() }) =>
  */
 export function drawStill(demo: Demo): string {
   const { say, frames } = demo.steps[demo.still];
-  return `<div class="fd-title">${demo.title}</div>
+  return `<div class="fd-top"><span class="fd-title">${demo.title}</span></div>
       <div class="fd-stage" aria-hidden="true">${drawRows(frames.at(-1) ?? [])}</div>
       <p class="fd-say">${say}</p>
       <p class="fd-fine">${demo.fine}</p>`;
@@ -123,10 +127,14 @@ export class FontDemo {
     root.tabIndex = 0;
     root.setAttribute("role", "group");
     root.setAttribute("aria-label", `${demo.title}, step by step`);
-    root.innerHTML = `<div class="fd-title">${demo.title}</div>
+    const last = demo.steps.length - 1;
+    const marks = demo.steps
+      .map((_, i) => `<i class="fd-mark" style="left:${(i / last) * 100}%"></i>`)
+      .join("");
+    root.innerHTML = `<div class="fd-top"><span class="fd-title">${demo.title}</span><span class="fd-count"></span></div>
       <div class="fd-stage" aria-hidden="true"></div>
       <p class="fd-say"></p>
-      <div class="fd-ctl"><button type="button" data-a="back" aria-label="Previous step">◄◄</button><button type="button" data-a="play"></button><button type="button" data-a="next" aria-label="Next step">►►</button><span class="fd-bar" aria-hidden="true"></span><span class="fd-count"></span></div>
+      <div class="fd-ctl"><button type="button" data-a="back" aria-label="Previous step">◄◄</button><button type="button" data-a="play"></button><button type="button" data-a="next" aria-label="Next step">►►</button><span class="fd-bar" aria-hidden="true"><span class="fd-lane"><i class="fd-playhead"></i>${marks}</span></span></div>
       <p class="fd-fine">${demo.fine}</p>`;
     this.$(".fd-ctl").addEventListener("click", (e) => {
       const action = (e.target as Element).closest("button")?.dataset.a;
@@ -135,8 +143,8 @@ export class FontDemo {
       if (action === "next") this.go(this.step + 1);
     });
     this.$(".fd-bar").addEventListener("click", (e) => {
-      const box = this.$(".fd-bar").getBoundingClientRect();
-      this.go(Math.floor((((e as MouseEvent).clientX - box.left) / box.width) * demo.steps.length));
+      const box = this.$(".fd-lane").getBoundingClientRect();
+      this.go(Math.round((((e as MouseEvent).clientX - box.left) / box.width) * last));
     });
     root.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") this.go(this.step + 1);
@@ -147,10 +155,7 @@ export class FontDemo {
       // the site uses the arrow keys to move between tabs
       e.stopPropagation();
     });
-    new ResizeObserver(() => {
-      this.fit();
-      this.bar();
-    }).observe(root);
+    new ResizeObserver(() => this.fit()).observe(root);
     if (this.calm) this.show(demo.still, demo.steps[demo.still].frames.length - 1);
     else {
       this.show(0, 0);
@@ -179,17 +184,16 @@ export class FontDemo {
     this.width = width;
     const probe = document.createElement("div");
     probe.className = "fd-stage";
-    probe.style.cssText = "visibility:hidden;position:absolute;left:0;right:0;padding:inherit";
+    probe.style.cssText = "visibility:hidden;position:absolute;left:0;right:0";
     const words = document.createElement("p");
     words.className = "fd-say";
-    words.style.cssText = "visibility:hidden;position:absolute;left:2ch;right:2ch;min-height:0";
+    words.style.cssText = "visibility:hidden;position:absolute;left:0;right:0;min-height:0";
     this.root.append(probe, words);
     let tall = 0,
       wordy = 0;
     for (const { say, frames } of this.demo.steps) {
       words.innerHTML = say;
       wordy = Math.max(wordy, words.offsetHeight);
-      probe.style.padding = "0 2ch";
       probe.innerHTML = drawRows(frames.at(-1) ?? []);
       tall = Math.max(tall, probe.offsetHeight);
     }
@@ -214,22 +218,17 @@ export class FontDemo {
   }
 
   private bar() {
-    const { steps } = this.demo;
-    const end = this.step === steps.length - 1;
-    const el = this.$(".fd-bar");
-    el.textContent = "█";
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const total = Math.max(
-      steps.length,
-      Math.floor(el.clientWidth / (range.getBoundingClientRect().width || 9)),
-    );
-    const full = Math.round(((this.step + 1) / steps.length) * total);
-    el.textContent = "█".repeat(full) + "░".repeat(total - full);
-    this.$(".fd-count").textContent = `${this.step + 1}/${steps.length}`;
+    const last = this.demo.steps.length - 1;
+    const end = this.step === last;
+    this.root.querySelectorAll(".fd-mark").forEach((mark, i) => {
+      mark.classList.toggle("past", i < this.step);
+      mark.classList.toggle("on", i === this.step);
+    });
+    this.$(".fd-playhead").style.left = `${(this.step / last) * 100}%`;
+    this.$(".fd-count").textContent = `${this.step + 1}/${last + 1}`;
     const play = this.$('[data-a="play"]');
     const done = end && !this.playing;
-    play.textContent = this.playing ? "■" : done ? "↻" : "►";
+    play.innerHTML = this.playing ? "■" : done ? REPLAY : "►";
     play.setAttribute("aria-label", this.playing ? "Pause" : done ? "Play again" : "Play");
     this.$('[data-a="back"]').setAttribute("aria-disabled", String(this.step === 0));
     this.$('[data-a="next"]').setAttribute("aria-disabled", String(end));
