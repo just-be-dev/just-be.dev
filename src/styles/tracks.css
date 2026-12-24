@@ -19,8 +19,6 @@
     padding-inline: 0.5ch;
     background: var(--signal);
     color: var(--background0);
-    font-family: var(--font-pixel);
-    font-size: var(--text-pixel);
   }
 
   .readout .date {
@@ -64,7 +62,6 @@
 
   .label,
   .year {
-    font-family: var(--font-pixel);
     font-size: 11px;
     letter-spacing: 1px;
     line-height: 24px;

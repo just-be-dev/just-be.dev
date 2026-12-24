@@ -29,7 +29,8 @@ const { title, description, image } = Astro.props;
 />
 <meta name="generator" content={Astro.generator} />
 
-<meta name="theme-color" content="#0a0a0f" />
+<meta name="theme-color" content="#f6f4ec" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0a0a0f" media="(prefers-color-scheme: dark)" />
 
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />

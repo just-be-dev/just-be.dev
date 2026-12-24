@@ -1,6 +1,3 @@
-/* Import Google Fonts */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400&display=swap");
-
 /* UnoCSS Reset */
 @import "@unocss/reset/tailwind.css";
 
@@ -15,7 +12,7 @@
 @import "@webtui/css/components/badge.css";
 @import "@webtui/css/utils/box.css";
 
-/* Departure Mono by Helena Zhang (SIL OFL 1.1): labels and headings only */
+/* Departure Mono by Helena Zhang (SIL OFL 1.1): the whole site is set in it */
 @import "@fontsource/departure-mono/400.css";
 /*@import "@webtui/css/components/typography.css";*/
 
@@ -44,31 +41,36 @@ table td::after {
   border-color: var(--table-border-color, var(--foreground2)) !important;
 }
 
-/* Instrument palette: an unlit panel, paper-coloured text, one signal colour per section */
+/*
+ * Instrument palette, one signal colour per section. Light by default (and in print),
+ * dark when the reader's system asks for it. Every text colour clears 4.5:1 on
+ * --background0 and --background1 in both.
+ */
 :root {
-  color-scheme: dark;
-  --background0: #0a0a0f;
-  --background1: #15151d;
-  --background2: #262631;
-  --background3: #40404e;
-  --foreground0: #eeece4;
-  --foreground1: #c5c4c8;
-  --foreground2: #90909c;
+  color-scheme: light;
+  --background0: #f6f4ec;
+  --background1: #e8e5da;
+  --background2: #d8d4c6;
+  --background3: #b4b0a2;
+  --foreground0: #16161d;
+  --foreground1: #3c3c46;
+  --foreground2: #5e5e6a;
 
-  --sig-ink: #0a0a0f;
-  --sig-home: #eeece4;
-  --sig-blog: #8aa4ff;
-  --sig-projects: #4fdc8f;
-  --sig-research: #f08be8;
-  --sig-talks: #ff7a6b;
-  --sig-games: #f2c14e;
-  --sig-work: #5bd6e4;
-  --sig-podcast: #5bd6e4;
+  /* Text on a signal colour */
+  --sig-ink: #f6f4ec;
+  --sig-home: #16161d;
+  --sig-blog: #2f4fd0;
+  --sig-projects: #0b7040;
+  --sig-research: #a32a9b;
+  --sig-talks: #b8321f;
+  --sig-games: #855800;
+  --sig-work: #0a6a7c;
+  --sig-podcast: #0a6a7c;
   --signal: var(--sig-home);
   --accent: var(--sig-blog);
 
   /* Departure Mono is drawn on an 11px grid; 1.5x is whole device pixels on 2x screens. */
-  --font-pixel: "Departure Mono", "IBM Plex Mono", monospace;
+  --font-pixel: "Departure Mono", "Menlo", "Consolas", monospace;
   --text-pixel: 1.03125rem;
   --text-pixel-lg: 1.375rem;
   --header-synthesis: none;
@@ -93,21 +95,36 @@ table td::after {
   --signal: var(--sig-work);
 }
 
-/* Paper stays paper */
-@media print {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    color-scheme: light;
-    --background0: #fff;
-    --background1: #eee;
-    --background2: #ddd;
-    --background3: #999;
-    --foreground0: #000;
-    --foreground1: #333;
-    --foreground2: #666;
+    color-scheme: dark;
+    --background0: #0a0a0f;
+    --background1: #15151d;
+    --background2: #262631;
+    --background3: #40404e;
+    --foreground0: #eeece4;
+    --foreground1: #c5c4c8;
+    --foreground2: #90909c;
+
+    --sig-ink: #0a0a0f;
+    --sig-home: #eeece4;
+    --sig-blog: #8aa4ff;
+    --sig-projects: #4fdc8f;
+    --sig-research: #f08be8;
+    --sig-talks: #ff7a6b;
+    --sig-games: #f2c14e;
+    --sig-work: #5bd6e4;
+    --sig-podcast: #5bd6e4;
+  }
+
+  /* Shiki writes both themes into each token; the light one is the inline default. */
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark) !important;
   }
 }
 
-/* Font stack for terminal aesthetic */
+/* Font for terminal aesthetic */
 :root {
   /* ANSI Terminal Colors - Basic (0) and Bright (1) variants */
   --color-black-0: #000000;
@@ -127,17 +144,29 @@ table td::after {
   --color-white-0: #aaaaaa;
   --color-white-1: #ffffff;
 
-  font-family:
-    "IBM Plex Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco",
-    "Courier New", monospace;
+  font-family: var(--font-pixel);
 }
 
 * {
-  font-family:
-    "IBM Plex Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco",
-    "Courier New", monospace;
+  font-family: var(--font-pixel);
+  font-size: var(--text-pixel);
+  line-height: 1.5rem;
+  /* The face has one weight. Italics may still be slanted by the browser. */
+  font-synthesis-weight: none;
+}
+
+/* Hangul Hero keeps its own lettering; :where() lets the game's styles still win */
+:where(.arcade-cabinet, .mobile-message) * {
+  font-family: "IBM Plex Mono", monospace;
   font-size: 1rem;
+  font-synthesis-weight: auto;
   line-height: 1.5;
+}
+
+/* Bold as a dot-matrix printer does it: struck twice, slightly apart */
+strong,
+b {
+  text-shadow: 0.6px 0 currentColor;
 }
 
 body {
@@ -149,20 +178,11 @@ body {
   color: var(--sig-ink);
 }
 
-/* Headings are set in the pixel face, which has a single weight */
-main :is(h1, h2):not(a *, .arcade-cabinet *, .mobile-message *),
-article h3:not(:is(.not-prose *)),
-article h4:not(:is(.not-prose *)) {
-  font-family: var(--font-pixel);
-  font-size: var(--text-pixel);
-  font-weight: 400;
-  font-synthesis: none;
-}
-
 main h1:not(.arcade-cabinet *) {
   padding-left: 1ch;
   border-left: 3px solid var(--signal);
   font-size: var(--text-pixel-lg);
+  line-height: 2rem;
   text-wrap: balance;
 }
 
@@ -227,7 +247,7 @@ article > header::after {
 
 code,
 pre {
-  font-size: 1rem !important;
+  font-size: var(--text-pixel) !important;
 }
 
 /* Content styles  */
