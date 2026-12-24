@@ -1,0 +1,224 @@
+/* The home page timeline, src/components/Tracks.astro */
+.tracks {
+  --label: 10ch;
+  margin-block: 2lh;
+
+  .readout {
+    display: flex;
+    gap: 1ch;
+    align-items: baseline;
+    margin: 0 0 0.5lh;
+    min-width: 0;
+  }
+
+  .readout > * {
+    flex: none;
+  }
+
+  .readout .code {
+    padding-inline: 0.5ch;
+    background: var(--signal);
+    color: var(--background0);
+    font-family: var(--font-pixel);
+    font-size: var(--text-pixel);
+  }
+
+  .readout .date {
+    color: var(--foreground2);
+  }
+
+  .readout .title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .readout .title:hover,
+  .readout .title:focus-visible {
+    background: var(--foreground0);
+    color: var(--background0);
+  }
+
+  .board {
+    position: relative;
+  }
+
+  .lanes {
+    position: relative;
+  }
+
+  .board:has(.scrub:focus-visible) {
+    outline: 1px solid var(--foreground0);
+    outline-offset: 0.5ch;
+  }
+
+  .lane {
+    display: grid;
+    grid-template-columns: var(--label) 1fr;
+    height: 1lh;
+    color: var(--signal);
+  }
+
+  .label,
+  .year {
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    letter-spacing: 1px;
+    line-height: 24px;
+    text-transform: uppercase;
+  }
+
+  .year * {
+    font: inherit;
+  }
+
+  .track {
+    position: relative;
+    background: linear-gradient(var(--background3), var(--background3)) center / 100% 1px no-repeat;
+  }
+
+  .mark {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin: -4px 0 0 -4px;
+    line-height: 0;
+    /* Keeps the lane line from running through hollow glyphs. */
+    background: var(--background0);
+  }
+
+  .mark svg {
+    display: block;
+  }
+
+  .mark.tick {
+    width: 1px;
+    height: 7px;
+    margin: -3px 0 0;
+    background: currentColor;
+  }
+
+  .mark.on {
+    color: var(--foreground0);
+  }
+
+  .mark.tick.on {
+    width: 3px;
+    height: 13px;
+    margin: -6px 0 0 -1px;
+    background: var(--foreground0);
+  }
+
+  .axis,
+  .overlay {
+    margin-left: var(--label);
+  }
+
+  .axis {
+    position: relative;
+    height: 24px;
+    border-top: 2px solid var(--background3);
+    color: var(--foreground2);
+  }
+
+  .year {
+    position: absolute;
+    top: 0;
+    padding-left: 5px;
+    border-left: 1px solid var(--background3);
+    line-height: 20px;
+  }
+
+  .year .short {
+    display: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0 0 24px;
+    pointer-events: none;
+  }
+
+  /* A cursor with a dithered trail, drawn behind the marks. */
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--foreground0);
+  }
+
+  .playhead::before {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    bottom: 0;
+    width: 24px;
+    background: repeating-conic-gradient(transparent 0 25%, var(--background3) 0 50%) 0 0 / 4px 4px;
+    content: "";
+    opacity: 0.6;
+  }
+
+  .playhead::after {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: 5px;
+    height: 5px;
+    background: var(--foreground0);
+    content: "";
+  }
+
+  .scrub {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-ready] .lanes {
+    cursor: crosshair;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  @media (max-width: 767.9px) {
+    --label: 8ch;
+
+    .readout {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .readout .title {
+      flex-basis: 100%;
+    }
+
+    .label {
+      letter-spacing: 0;
+    }
+
+    .year .full {
+      display: none;
+    }
+
+    .year .short {
+      display: inline;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .mark.tick,
+    .playhead {
+      background: CanvasText;
+    }
+  }
+}

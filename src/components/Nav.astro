@@ -69,6 +69,7 @@ const links = tabs.map((tab) => ({
   active: currentPath !== null && isActive(tab.href, currentPath),
   current: currentPath !== null && isCurrent(tab.href, currentPath),
   highlighted: highlightLabel(tab.label, tab.keyChar),
+  style: `--tab-signal: var(--sig-${tab.label}); --tab-ink: var(--sig-ink)`,
 }));
 ---
 
@@ -92,6 +93,10 @@ const links = tabs.map((tab) => ({
         --header-bg: var(--background1, #ddd);
         --header-active-bg: var(--background0, #fff);
         --header-fg: var(--foreground0, #000);
+        --header-dim: var(--foreground2, currentColor);
+        --header-font:
+          var(--font-pixel, "IBM Plex Mono"), "IBM Plex Mono", "JetBrains Mono", "Fira Code",
+          "Cascadia Code", "Consolas", "Monaco", "Courier New", monospace;
       }
 
       *,
@@ -104,15 +109,14 @@ const links = tabs.map((tab) => ({
 
       nav,
       .skip-link {
-        font-family:
-          "IBM Plex Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco",
-          "Courier New", monospace;
-        font-size: 1rem;
+        font-family: var(--header-font);
+        font-size: var(--text-pixel, 1rem);
         font-weight: 400;
         font-style: normal;
-        line-height: 1.5;
+        line-height: 1.5rem;
         letter-spacing: normal;
         text-align: left;
+        font-synthesis-weight: var(--header-synthesis, auto);
         color: var(--header-fg);
       }
 
@@ -162,7 +166,6 @@ const links = tabs.map((tab) => ({
         align-items: center;
         padding: 0 1ch;
         background-color: var(--header-bg);
-        transition: filter 0.2s;
       }
 
       .nav-link .key {
@@ -170,21 +173,24 @@ const links = tabs.map((tab) => ({
         text-decoration-line: underline;
       }
 
-      .nav-link:hover,
-      .nav-link:focus-visible {
-        filter: invert(1);
-        outline: none;
+      /* The section's signal colour; mounted apps without the tokens keep the plain tab. */
+      .nav-link.active {
+        background-color: var(--tab-signal, var(--header-active-bg));
+        color: var(--tab-ink, var(--header-fg));
       }
 
-      .nav-link.active {
-        background-color: var(--header-active-bg);
-        color: var(--header-fg);
+      .nav-link:hover,
+      .nav-link:focus-visible {
+        background-color: var(--header-fg);
+        color: var(--header-active-bg);
+        outline: none;
       }
 
       .nav-link.current,
       .nav-link.current:hover,
       .nav-link.current:focus-visible {
-        filter: invert(0);
+        background-color: var(--tab-signal, var(--header-active-bg));
+        color: var(--tab-ink, var(--header-fg));
         outline: none;
         pointer-events: none;
         cursor: default;
@@ -202,8 +208,13 @@ const links = tabs.map((tab) => ({
         gap: 1ch;
       }
 
+      .branding .name {
+        color: var(--header-dim);
+      }
+
       .branding b {
         font-weight: 700;
+        color: var(--header-fg);
       }
 
       .socials {
@@ -220,7 +231,6 @@ const links = tabs.map((tab) => ({
         height: 100%;
         padding: 0.5rem;
         background-color: var(--header-bg);
-        transition: filter 0.2s;
       }
 
       .icon-link svg {
@@ -241,7 +251,6 @@ const links = tabs.map((tab) => ({
         z-index: 50;
         padding: 0 2ch;
         background-color: var(--header-bg);
-        transition: filter 0.2s;
       }
 
       .skip-link:focus {
@@ -264,7 +273,10 @@ const links = tabs.map((tab) => ({
         .bottom-bar {
           display: none;
         }
+      }
 
+      /* Centred once there is room beside the tabs. */
+      @media (min-width: 1200px) {
         .branding {
           position: fixed;
           top: 0;
@@ -287,6 +299,7 @@ const links = tabs.map((tab) => ({
               href={tab.href}
               data-key={tab.keyChar}
               class:list={["nav-link", { active: tab.active, current: tab.current }]}
+              style={tab.style}
               tabindex={tab.current ? -1 : undefined}
             >
               {tab.highlighted.before}
@@ -331,6 +344,7 @@ const links = tabs.map((tab) => ({
               href={tab.href}
               data-key={tab.keyChar}
               class:list={["nav-link", { active: tab.active, current: tab.current }]}
+              style={tab.style}
               tabindex={tab.current ? -1 : undefined}
             >
               {tab.highlighted.before}

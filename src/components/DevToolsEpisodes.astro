@@ -40,12 +40,12 @@ const episodes = allEpisodes
               href={episode.link}
               target="_blank"
               rel="noopener noreferrer"
-              class="bg-0 h-1lh hocus:invert group flex gap-x-1 -mx-[1ch] px-[1ch] outline-none"
+              class="row h-1lh group flex gap-x-1 -mx-[1ch] px-[1ch] outline-none"
             >
-              <code class="text-fg-2 group-hocus:text-accent">
+              <code class="text-fg-2">
                 {episode.episodeNumber ? `#${episode.episodeNumber}` : "—"}
               </code>
-              <span class="text-fg-2 group-hocus:text-fg-0 whitespace-nowrap">
+              <span class="text-fg-2 whitespace-nowrap">
                 <FormattedDate date={episode.pubDate} />
               </span>
               <h3 class="font-bold">{episode.title}</h3>
