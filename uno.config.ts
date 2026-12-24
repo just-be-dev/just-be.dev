@@ -49,7 +49,7 @@ export default defineConfig<Theme>({
       },
 
       // Accent color
-      accent: "var(--color-blue-0)",
+      accent: "var(--accent)",
 
       // Border colors (if needed)
       box: "var(--box-border-color)",

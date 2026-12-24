@@ -9,10 +9,13 @@ interface Props {
 }
 
 const { title = "Just Be", description = "The personal site of Justin Bennett" } = Astro.props;
+
+// Each section has a signal colour; global.css maps this to --signal.
+const section = Astro.url.pathname.split("/")[1] || "home";
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-section={section}>
   <head>
     <BaseHead {title} {description} />
   </head>

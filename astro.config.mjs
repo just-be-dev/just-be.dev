@@ -36,7 +36,7 @@ export default defineConfig({
     mdx({
       syntaxHighlight: "shiki",
       shikiConfig: {
-        theme: "github-light",
+        themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
       },
     }),
     sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/fragments/") }),
@@ -77,7 +77,7 @@ export default defineConfig({
       features: { directive: true, gfm: true },
     }),
     shikiConfig: {
-      theme: "github-dark",
+      themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
     },
   },
 });
