@@ -245,8 +245,10 @@ article > header::after {
   background-color: currentColor;
 }
 
+/* The reset gives these a font of their own, which wins over the one set on * */
 code,
 pre {
+  font-family: var(--font-pixel);
   font-size: var(--text-pixel) !important;
 }
 
