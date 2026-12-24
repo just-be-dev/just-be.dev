@@ -9,6 +9,7 @@ import { defineConfig } from "astro/config";
 import UnoCSS from "@unocss/astro";
 import { satteriMdcToMdx } from "./src/plugins/remark-mdc-to-mdx.ts";
 import { satteriMermaidAscii } from "./src/plugins/remark-mermaid-ascii.ts";
+import { isPreviewBuild } from "./src/utils/preview.ts";
 import cloudflare from "@astrojs/cloudflare";
 /**
  * Vite plugin that removes public/assets from the build output. These files
@@ -43,6 +44,8 @@ export default defineConfig({
   ],
   vite: {
     plugins: [excludePublicAssets()],
+    // Lets branch previews list draft posts. See src/utils/drafts.ts.
+    define: { __PREVIEW_BUILD__: JSON.stringify(isPreviewBuild(process.env)) },
     // Pre-bundle deps that are otherwise discovered at request time. Late
     // discovery triggers a re-optimize that deletes chunks the Cloudflare
     // worker runner is still importing, crashing `astro dev` on a cold cache.

@@ -80,7 +80,7 @@ mise run deploy
 
 The site uses Astro's content collections with file-based loaders defined in `src/content.config.ts`:
 
-- **blog**: Blog posts in `src/content/blog/` with title, description, date, tags, and draft status
+- **blog**: Blog posts in `src/content/blog/` with title, description, date, tags, and draft status. Drafts are listed in development and in branch previews, never on the live site (`src/utils/drafts.ts`)
 - **projects**: Long-form prose for projects in `src/content/projects/`. Project data (name, description, state, links) comes from Desk at request time; see Projects below
 - **research**: Research notes in `src/content/research/` with draft/published/archived status and topics
 - **pages**: General pages in `src/content/pages/` (including the homepage)
