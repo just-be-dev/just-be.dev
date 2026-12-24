@@ -169,6 +169,15 @@ b {
   text-shadow: 0.6px 0 currentColor;
 }
 
+/* Headings get a heavier strike. A whole pixel stays crisp and is still under one dot wide. */
+main :is(h1, h2, h3, h4, h5, h6):not(.row *, .arcade-cabinet *, .mobile-message *) {
+  text-shadow: 1px 0 currentColor;
+
+  & :is(strong, b) {
+    text-shadow: inherit;
+  }
+}
+
 body {
   word-break: normal;
 }
