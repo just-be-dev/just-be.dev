@@ -1,6 +1,3 @@
-/* Import Google Fonts */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400&display=swap");
-
 /* UnoCSS Reset */
 @import "@unocss/reset/tailwind.css";
 
@@ -14,7 +11,12 @@
 @import "@webtui/css/components/separator.css";
 @import "@webtui/css/components/badge.css";
 @import "@webtui/css/utils/box.css";
+
+/* Departure Mono by Helena Zhang (SIL OFL 1.1): the whole site is set in it */
+@import "@fontsource/departure-mono/400.css";
 /*@import "@webtui/css/components/typography.css";*/
+
+@import "./tracks.css";
 
 /* Override UnoCSS reset for WebTUI boxes */
 [box-]::before,
@@ -39,7 +41,90 @@ table td::after {
   border-color: var(--table-border-color, var(--foreground2)) !important;
 }
 
-/* Font stack for terminal aesthetic */
+/*
+ * Instrument palette, one signal colour per section. Light by default (and in print),
+ * dark when the reader's system asks for it. Every text colour clears 4.5:1 on
+ * --background0 and --background1 in both.
+ */
+:root {
+  color-scheme: light;
+  --background0: #f6f4ec;
+  --background1: #e8e5da;
+  --background2: #d8d4c6;
+  --background3: #b4b0a2;
+  --foreground0: #16161d;
+  --foreground1: #3c3c46;
+  --foreground2: #5e5e6a;
+
+  /* Text on a signal colour */
+  --sig-ink: #f6f4ec;
+  --sig-home: #16161d;
+  --sig-blog: #2f4fd0;
+  --sig-projects: #0b7040;
+  --sig-research: #a32a9b;
+  --sig-talks: #b8321f;
+  --sig-games: #855800;
+  --sig-work: #0a6a7c;
+  --sig-podcast: #0a6a7c;
+  --signal: var(--sig-home);
+  --accent: var(--sig-blog);
+
+  /* Departure Mono is drawn on an 11px grid; 1.5x is whole device pixels on 2x screens. */
+  --font-pixel: "Departure Mono", "Menlo", "Consolas", monospace;
+  --text-pixel: 1.03125rem;
+  --text-pixel-lg: 1.375rem;
+  --header-synthesis: none;
+}
+
+[data-section="blog"] {
+  --signal: var(--sig-blog);
+}
+[data-section="projects"] {
+  --signal: var(--sig-projects);
+}
+[data-section="research"] {
+  --signal: var(--sig-research);
+}
+[data-section="talks"] {
+  --signal: var(--sig-talks);
+}
+[data-section="games"] {
+  --signal: var(--sig-games);
+}
+[data-section="work"] {
+  --signal: var(--sig-work);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background0: #0a0a0f;
+    --background1: #15151d;
+    --background2: #262631;
+    --background3: #40404e;
+    --foreground0: #eeece4;
+    --foreground1: #c5c4c8;
+    --foreground2: #90909c;
+
+    --sig-ink: #0a0a0f;
+    --sig-home: #eeece4;
+    --sig-blog: #8aa4ff;
+    --sig-projects: #4fdc8f;
+    --sig-research: #f08be8;
+    --sig-talks: #ff7a6b;
+    --sig-games: #f2c14e;
+    --sig-work: #5bd6e4;
+    --sig-podcast: #5bd6e4;
+  }
+
+  /* Shiki writes both themes into each token; the light one is the inline default. */
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark) !important;
+  }
+}
+
+/* Font for terminal aesthetic */
 :root {
   /* ANSI Terminal Colors - Basic (0) and Bright (1) variants */
   --color-black-0: #000000;
@@ -59,26 +144,110 @@ table td::after {
   --color-white-0: #aaaaaa;
   --color-white-1: #ffffff;
 
-  font-family:
-    "IBM Plex Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco",
-    "Courier New", monospace;
+  font-family: var(--font-pixel);
 }
 
 * {
-  font-family:
-    "IBM Plex Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco",
-    "Courier New", monospace;
+  font-family: var(--font-pixel);
+  font-size: var(--text-pixel);
+  line-height: 1.5rem;
+  /* The face has one weight. Italics may still be slanted by the browser. */
+  font-synthesis-weight: none;
+}
+
+/* Hangul Hero keeps its own lettering; :where() lets the game's styles still win */
+:where(.arcade-cabinet, .mobile-message) * {
+  font-family: "IBM Plex Mono", monospace;
   font-size: 1rem;
+  font-synthesis-weight: auto;
   line-height: 1.5;
+}
+
+/* Bold as a dot-matrix printer does it: struck twice, slightly apart */
+strong,
+b {
+  text-shadow: 0.6px 0 currentColor;
 }
 
 body {
   word-break: normal;
 }
 
+::selection {
+  background-color: var(--signal);
+  color: var(--sig-ink);
+}
+
+main h1:not(.arcade-cabinet *) {
+  padding-left: 1ch;
+  border-left: 3px solid var(--signal);
+  font-size: var(--text-pixel-lg);
+  line-height: 2rem;
+  text-wrap: balance;
+}
+
+main h1:not(.arcade-cabinet *) a {
+  font: inherit;
+}
+
+/* Let WebTUI's inset panel show instead of the Shiki theme's own background */
+pre.astro-code {
+  background-color: transparent !important;
+}
+
+/* A ruler under page headers, marked off in the site's own unit: 1ch, longer every 10ch */
+main > header,
+article > header {
+  position: relative;
+}
+
+main > header::after,
+article > header::after {
+  position: absolute;
+  inset: calc(100% + 0.5lh) 0 auto;
+  height: 7px;
+  background:
+    repeating-linear-gradient(90deg, var(--foreground2) 0 1px, transparent 1px 10ch) 0 0 / 100% 7px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--background3) 0 1px, transparent 1px 1ch) 0 0 / 100% 4px
+      no-repeat;
+  content: "";
+  pointer-events: none;
+}
+
+/* List rows light up whole, as an inverse label */
+.row:hover,
+.row:focus-visible {
+  background-color: var(--foreground0);
+  color: var(--background0);
+}
+
+.row:is(:hover, :focus-visible) * {
+  color: inherit;
+}
+
+/* Status lamp */
+.lamp {
+  color: var(--lamp);
+  white-space: nowrap;
+}
+
+.lamp::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 1ch;
+  border: 2px solid currentColor;
+  content: "";
+}
+
+.lamp.lit::before {
+  background-color: currentColor;
+}
+
 code,
 pre {
-  font-size: 1rem !important;
+  font-size: var(--text-pixel) !important;
 }
 
 /* Content styles  */
@@ -95,24 +264,18 @@ article h2:not(:is(.not-prose *)):has(+ .date-component) {
   margin-bottom: 0;
 }
 
-article h2:not(:is(.not-prose *)),
-article h3:not(:is(.not-prose *)),
-article h4:not(:is(.not-prose *)) {
-  font-weight: bold;
-}
-
 article h2:not(:is(.not-prose *))::before {
-  color: var(--foreground2);
+  color: var(--signal);
   content: "## ";
 }
 
 article h3:not(:is(.not-prose *))::before {
-  color: var(--foreground2);
+  color: var(--signal);
   content: "### ";
 }
 
 article h4:not(:is(.not-prose *))::before {
-  color: var(--foreground2);
+  color: var(--signal);
   content: "#### ";
 }
 
@@ -180,22 +343,15 @@ article blockquote:not(:is(.not-prose *)) {
   padding-top: 1lh;
   padding-bottom: 1lh;
   background-color: var(--background1);
-  background-image: linear-gradient(var(--foreground2), var(--foreground2));
-  background-size: 1ch 100%;
-  background-repeat: no-repeat;
-  background-position: 0 0;
 }
 
 article blockquote:not(:is(.not-prose *))::before {
-  content: "▌";
+  /* Dithered bar: a 2px checkerboard */
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  color: var(--foreground2);
-  font-size: 1rem;
-  line-height: 1;
-  overflow: hidden;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: repeating-conic-gradient(transparent 0 25%, var(--signal) 0 50%) 0 0 / 4px 4px;
+  content: "";
 }
 
 article blockquote:not(:is(.not-prose *)) a {

@@ -1,0 +1,210 @@
+---
+/**
+ * Everything published, as an instrument: one lane per kind of thing, one mark per
+ * item, placed by date. A playhead snaps to the nearest item and the readout above
+ * links to it.
+ *
+ * Static HTML first: without JavaScript it shows the latest item. The lanes are
+ * decorative to assistive tech, which gets the range input and the readout link.
+ *
+ * Styles live in src/styles/tracks.css: Astro drops a component's own <style> when it
+ * is only reached through MDX content.
+ */
+import { getCollection } from "astro:content";
+import { Code } from "@/utils/code";
+
+type Shape = "square" | "plus" | "diamond" | "cross" | "ring" | "tick";
+
+interface Item {
+  title: string;
+  href: string;
+  date: Date;
+  code?: string;
+}
+
+interface Lane {
+  label: string;
+  /** Section colour, from the --sig-* tokens in global.css. */
+  signal: string;
+  shape: Shape;
+  items: Item[];
+}
+
+const DAY = 86_400_000;
+
+// 9x9 pixel glyphs, so kinds differ by shape as well as colour.
+const glyphs: Record<Exclude<Shape, "tick">, string> = {
+  square: "M1 1h7v7h-7z",
+  plus: "M3 0h3v3h3v3h-3v3h-3v-3h-3v-3h3z",
+  diamond:
+    "M4 0h1v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1v-1h1z",
+  cross:
+    "M0 0h2v1h1v1h1v1h1v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z",
+  ring: "M0 0h9v9h-9zM2 2v5h5v-5z",
+};
+
+const showDrafts = import.meta.env.DEV;
+const [blog, projects, research, talks, devtools] = await Promise.all([
+  getCollection("blog", ({ data }) => showDrafts || !data.draft),
+  getCollection("projects"),
+  getCollection("research"),
+  getCollection("talks"),
+  getCollection("devtools"),
+]);
+
+const lanes: Lane[] = [
+  {
+    label: "blog",
+    signal: "blog",
+    shape: "square",
+    items: blog.map(({ id, data }) => ({
+      title: data.title,
+      href: Code.buildUrl("blog", id),
+      date: data.date,
+      code: data.code,
+    })),
+  },
+  {
+    // Codes belong to Desk, which is only reachable per request, so none here.
+    label: "projects",
+    signal: "projects",
+    shape: "plus",
+    items: projects.flatMap(({ id, data }) =>
+      data.date
+        ? [{ title: data.title ?? id, href: Code.buildUrl("projects", id), date: data.date }]
+        : []
+    ),
+  },
+  {
+    label: "research",
+    signal: "research",
+    shape: "diamond",
+    items: research.flatMap(({ id, data }) =>
+      data.date
+        ? [
+            {
+              title: data.title,
+              href: Code.buildUrl("research", id),
+              date: data.date,
+              code: data.code,
+            },
+          ]
+        : []
+    ),
+  },
+  {
+    label: "talks",
+    signal: "talks",
+    shape: "cross",
+    items: talks.map(({ id, data }) => ({
+      title: data.title,
+      href: Code.buildUrl("talks", id),
+      date: data.date,
+      code: data.code,
+    })),
+  },
+  {
+    // Empty when the feed could not be fetched at build time; the lane is then dropped.
+    label: "podcast",
+    signal: "podcast",
+    shape: "tick",
+    items: devtools.flatMap(({ data }) =>
+      data.published && data.url
+        ? [{ title: data.title ?? "devtools.fm", href: data.url, date: data.published }]
+        : []
+    ),
+  },
+].filter((lane): lane is Lane => lane.items.length > 0);
+
+const times = lanes.flatMap((lane) => lane.items.map((item) => item.date.getTime()));
+const first = new Date(Math.min(...times));
+const start = Date.UTC(first.getUTCFullYear(), 0, 1);
+const end = Math.max(Date.now(), ...times) + 21 * DAY;
+const position = (time: number) => Number((((time - start) / (end - start)) * 100).toFixed(3));
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+
+const years: { label: string; x: number }[] = [];
+for (let year = first.getUTCFullYear(); Date.UTC(year, 0, 1) < end; year++) {
+  const x = position(Date.UTC(year, 0, 1));
+  // A year that has only just begun has no room for its label.
+  if (x < 92) years.push({ label: String(year), x });
+}
+
+// The readout starts on the latest item that lives on this site.
+const latest = lanes
+  .filter((lane) => lane.shape !== "tick")
+  .flatMap((lane) => lane.items.map((item) => ({ ...item, lane })))
+  .sort((a, b) => b.date.getTime() - a.date.getTime())[0];
+---
+
+{
+  latest && (
+    <section class="tracks not-prose" aria-label="Everything, by date" data-tracks>
+      <p class="readout" style={`--signal: var(--sig-${latest.lane.signal})`}>
+        <span class="code" data-out="code">
+          {latest.code?.toUpperCase() ?? latest.lane.label}
+        </span>
+        <time class="date" data-out="date">
+          {isoDate(latest.date)}
+        </time>
+        <a class="title" data-out="link" href={latest.href}>
+          {latest.title}
+        </a>
+      </p>
+
+      <div class="board">
+        <div class="lanes" aria-hidden="true">
+          {lanes.map((lane) => (
+            <div class="lane" style={`--signal: var(--sig-${lane.signal})`}>
+              <span class="label">{lane.label}</span>
+              <div class="track" data-lane={lane.label}>
+                {lane.items.map((item) => (
+                  <span
+                    class:list={["mark", lane.shape]}
+                    style={`left:${position(item.date.getTime())}%`}
+                    data-x={position(item.date.getTime())}
+                    data-title={item.title}
+                    data-href={item.href}
+                    data-date={isoDate(item.date)}
+                    data-code={item.code?.toUpperCase()}
+                  >
+                    {lane.shape !== "tick" && (
+                      <svg viewBox="0 0 9 9" width="9" height="9" shape-rendering="crispEdges">
+                        <path fill="currentColor" fill-rule="evenodd" d={glyphs[lane.shape]} />
+                      </svg>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div class="axis">
+            {years.map((year) => (
+              <span class="year" style={`left:${year.x}%`}>
+                <span class="full">{year.label}</span>
+                <span class="short">'{year.label.slice(2)}</span>
+              </span>
+            ))}
+          </div>
+          <div class="overlay">
+            <div class="playhead" style={`left:${position(latest.date.getTime())}%`} />
+          </div>
+        </div>
+        <input
+          class="scrub"
+          type="range"
+          min="0"
+          max="0"
+          value="0"
+          hidden
+          aria-label="Scrub by date"
+          data-scrub
+        />
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import "@/client/tracks";
+</script>

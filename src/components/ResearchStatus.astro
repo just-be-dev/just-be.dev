@@ -7,28 +7,30 @@ const { status } = Astro.props;
 
 const statusConfig = {
   draft: {
-    color: "bg-blue-500/20 text-blue-700 dark:text-blue-300",
+    color: "var(--sig-blog)",
+    lit: false,
     description: "Unfinished work in progress",
   },
   working: {
-    color: "bg-green-500/20 text-green-700 dark:text-green-300",
+    color: "var(--sig-projects)",
+    lit: true,
     description: "All main points are present but may be refined",
   },
   final: {
-    color: "bg-gray-500/20 text-gray-700 dark:text-gray-400",
+    color: "var(--foreground1)",
+    lit: true,
     description: "Considered complete and won't be changed",
   },
   archived: {
-    color: "bg-red-500/20 text-red-700 dark:text-red-300",
+    color: "var(--foreground2)",
+    lit: false,
     description: "Decided not to continue with this research",
   },
 };
 
-const config = statusConfig[status];
-const statusColor = config?.color || "bg-1 text-fg-1";
-const statusDescription = config?.description || "";
+const { color, lit, description } = statusConfig[status] ?? statusConfig.archived;
 ---
 
-<span class={`px-1 h-1lh inline-flex items-center ${statusColor}`} title={statusDescription}>
+<span class:list={["lamp pr-1", { lit }]} style={`--lamp: ${color}`} title={description}>
   {status}
 </span>
