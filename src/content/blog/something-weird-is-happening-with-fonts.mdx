@@ -1,0 +1,265 @@
+---
+title: Something Weird Is Happening With Fonts
+description: People are putting syntax highlighters, shells, neural networks, and Lua inside fonts. Here's how a font file ends up running code.
+date: 2026-12-24
+tags:
+  - web
+draft: true
+code: b267e
+---
+
+Over four days in December, six people shipped fonts that do things fonts have no business doing. One highlights code. One runs a shell. One runs _Lua_. There's no JavaScript inside any of them, and the text underneath never changes. You pick a font, you type, and something happens.
+
+:::callout{type="note" title="Justin"}
+your reaction goes here. Which one did you see first, and what went through your head?
+:::
+
+Let's look at all six, then build up how they work from scratch. You don't need to know anything about fonts.
+
+## The Fonts
+
+![Six lines of plain text drawn with Geist Mono Highlight, Geist Hex, Geist Charts, Geist Shortcuts, Stet, and Moonotype](/images/weird-fonts/showcase.webp)
+
+Those are all plain text, rendered in Chrome with four of the six projects.
+
+### Geist Mono Highlight
+
+[Shu put a syntax highlighter in a font](https://x.com/shuding/status/2135014212271550877). Set it as the `font-family` on a plain `<textarea>` and your code shows up in color. There's no grammar in there for any particular language. It's a compressed version of [gpu-lexer](https://github.com/vercel-labs/gpu-lexer), Shu's tiny learned model for highlighting code, and it runs on the CPU while your text is being laid out. The [site](https://geist-mono-highlight.vercel.app/) is upfront that the results are approximate.
+
+### Shellvetica
+
+nolen's whole pitch is "[install this font and then type $ ls](https://x.com/itseieio/status/2135776636939472990)". [Shellvetica](https://eieio.games/shellvetica/) calls itself a Unix-like operating system. It has `cut`, `grep`, file permissions, and `ed` (the standard Unix text editor, of course). You type ` \` where you'd normally hit enter. There's a good reason for that, and we'll get to it.
+
+### Stet
+
+[Jannik Jung built a font that copy-edits](https://x.com/JannikJung/status/2135791630947168425). It packs in the rules of Kate Lee, Every's editor in chief: 220 phrases, plus patterns for numbers, job titles, and punctuation. Type "utilize" and the font crosses it out and writes "use" above it. There's even a very small learned model that spots missing serial commas. The [code is all public](https://github.com/EveryInc/stet).
+
+### Cloaked Sans PII
+
+[Abhijay's font finds personal info](https://x.com/abhijay_cloaked/status/2135855426356858972) like names, emails, and phone numbers, then highlights it, covers it, or swaps in a fake. The detector is a neural network with 862 neurons, and nobody trained it. The weights were set one neuron at a time (Abhijay says [an AI model did the tinkering](https://x.com/abhijay_cloaked/status/2135857374401282136)). The [whole web font is 184.5 KB](https://www.cloaked.com/models/cypher-pii).
+
+### Smart Fonts
+
+[Blake made eight versions of Geist that react as you type](https://x.com/cyze_dev/status/2136130620484993329). Hex codes get a dot of their color. `[2,4,3,6,8,9]` turns into a bar chart. `Cmd+Shift+P` turns into little keys. Blake credits Shu's font for the idea, and the [source](https://github.com/blakecyze/smart-fonts) is very readable.
+
+### Moonotype
+
+Last one. [James Ross put Lua in a font](https://x.com/CherryJimbo/status/2136153068886794530). It has variables, loops, arrays, and functions that can call themselves. You type a program on one line and the output gets drawn underneath. FizzBuzz works. The [manual](https://moonotype.jross.dev/) has a list of incompatibilities with real Lua, and the last one is "Real Lua is not a font."
+
+## What's in a Font File
+
+A font file is basically a small database. It's a bunch of tables with four-letter names, and these are the ones we care about:
+
+| Table | What it holds |
+| --- | --- |
+| `cmap` | Which glyph each character starts out as |
+| `glyf` | The outlines |
+| `GSUB` | Rules for swapping glyphs for other glyphs |
+| `GPOS` | Rules for moving glyphs around |
+| `COLR` and `CPAL` | Color layers and palettes |
+| `fvar` | Adjustable axes, like weight |
+
+A _glyph_ is a drawing with an ID. Characters are what you type, glyphs are what gets drawn. A font can have way more glyphs than there are keys on your keyboard, and plenty of them can only be reached through a rule. Hold on to that one, it matters a lot.
+
+Between your text and the pixels there's a program called a _shaper_. Chrome and Firefox use [HarfBuzz](https://github.com/harfbuzz/harfbuzz), Safari uses Apple's Core Text. The shaper looks up each character in `cmap` to get a list of glyphs, runs the `GSUB` rules over that list, then runs the `GPOS` rules, and hands the result off to be drawn.
+
+This is all very normal stuff. It's how Arabic letters join up, and it's how coding fonts turn `->` into an arrow:
+
+```
+feature liga {
+  sub hyphen greater by arrowright;
+} liga;
+```
+
+That's the feature file syntax that font tools compile into `GSUB`. Read it as "substitute a hyphen followed by a greater-than with an arrow."
+
+So here's what all six of these fonts are built on. `GSUB` is a little program that rewrites a list, and almost everything that draws text already knows how to run it.
+
+Stet is the easiest one to watch. It swaps seven letters and adds one extra glyph:
+
+::font-demo{name="stet"}
+
+## Rules That Remember
+
+Rules can look at what's around a glyph before they swap it. Let's use that to make a font that turns anything in double quotes green.
+
+First we add some extra glyphs. Every letter gets a green twin, so `h` gets `h.str`. The quote mark gets two, `quotedbl.open` and `quotedbl.close`. Then it takes three rules:
+
+```
+feature calt {
+  lookup strings {
+    # already in a string? this quote closes it
+    sub [quotedbl.open @str] quotedbl' by quotedbl.close;
+    # otherwise it opens one
+    sub quotedbl' by quotedbl.open;
+    # still in a string? stay green
+    sub [quotedbl.open @str] @plain' by @str;
+  } strings;
+} calt;
+```
+
+The `'` marks the glyph being replaced, and everything else is context. `@plain` is a list of all the normal glyphs and `@str` is the same list of green ones.
+
+A _lookup_ is a group of rules. The shaper walks the line from left to right, and at each glyph it uses the first rule that matches. The trick is that everything to the left has _already been rewritten_. When it gets to the `h` in `say "hi" ok`, the glyph before it is now `quotedbl.open`, so `h` becomes `h.str`. Then `i` sees `h.str` and turns green too. Here's what actually comes out the other end:
+
+```
+s a y space quotedbl.open h.str i.str quotedbl.close space o k
+```
+
+![The same line of code in Geist Mono and in the demo font, where both quoted strings are green](/images/weird-fonts/strings.webp)
+
+That's a state machine! `GSUB` has no variables, so the state lives in _which glyph you're looking at_. An `h` inside a string and an `h` outside of one are two different glyphs that happen to have the same outline.
+
+(The `calt` part stands for contextual alternates. The [spec says it should be on by default](https://learn.microsoft.com/en-us/typography/opentype/spec/features_ae), which is why most of these fonts work with zero setup.)
+
+Stet finds missing commas this way. After a comma, it swaps the space for an identical-looking space that means "a list may have started here." Every space after that passes the note along until the font hits an "and" or an "or" and has to make a call.
+
+## More Lookups, More Steps
+
+Lookups [run in order](https://learn.microsoft.com/en-us/typography/opentype/spec/chapter2). Each one goes over the whole line before the next one starts, and it sees whatever the last one left behind. So you can treat a lookup like a step in a program.
+
+Blake's Geist Hex is a nice example. A font can't mix a color on the fly, so all 4,096 dots it might need (16 reds × 16 greens × 16 blues) are already in the file. The `#` finds the right one in three passes. The first pass reads the red digits and swaps it for a `#` that knows how red it is. The second adds green. The third adds blue, and by then it's one specific dot. That takes 48 tiny substitutions instead of one for every color.
+
+::font-demo{name="hex"}
+
+Direction matters too. In Geist Charts, the font can't turn the first number into a bar until it knows the list gets closed, and that `]` could be anywhere. So it uses a [reverse lookup](https://learn.microsoft.com/en-us/typography/opentype/spec/gsub), which walks the line from right to left. That exists for Nastaliq, a style of Arabic script where a letter's shape depends on the one after it. Now it also makes bar charts.
+
+## Color, Position, and Settings
+
+**Color** comes from [COLR and CPAL](https://learn.microsoft.com/en-us/typography/opentype/spec/colr). `COLR` says "draw this glyph as these layers, with these palette entries." Our green `h.str` is just the normal `h` outline with a green palette entry. The colors live in a palette, so CSS can swap them out with `font-palette`. That's how a lot of these handle dark mode.
+
+**Position** is where the shell trick comes from. `GPOS` can put a glyph anywhere, including below the line. So here's a shell with exactly one command:
+
+```
+lookup print_hello {
+  sub i by i h.out e.out l.out l.out o.out rewind;
+} print_hello;
+
+feature calt {
+  sub dollar space h i' lookup print_hello;
+} calt;
+
+feature kern {
+  pos @out <-2400 -1200 0 0>;
+  pos rewind <0 0 -3000 0>;
+} kern;
+```
+
+Type `$ hi` and the `i` gets replaced with _seven_ glyphs. The first is still an `i`. The next five spell out "hello", shifted four characters back and one line down. The last one is invisible and moves the pen back to where it was, so whatever you type next lands in the right spot.
+
+![The line "$ hi and more text" in Geist Mono and in the demo font, which draws "hello" underneath](/images/weird-fonts/hello.webp)
+
+The browser has no idea any of this happened. As far as it knows, that's one line of text. That's why Moonotype tells you to leave room under your program.
+
+Shellvetica takes this a lot further. You can write a file in one command and read it back in the next, even though a font has nowhere to save anything:
+
+::font-demo{name="shellvetica"}
+
+**Settings** come in through CSS. Stet lets you turn off each group of rules with `font-feature-settings`. It also has a strictness _axis_, the same mechanism fonts use for weight, that you set with `font-variation-settings`. Geist Mono Highlight's themes work the same way. CSS ends up being the config file.
+
+## Okay, but a Neural Network?
+
+This one sounds a lot scarier than it is. A neuron is just a score. It adds up points for the clues it sees, and if the total comes out above zero, it fires. Here's one of Cloaked's, deciding whether "Will" is somebody's name:
+
+::font-demo{name="cloaked"}
+
+There's no math going on while you type. Every clue is a yes or a no, so there are only so many combinations, and a program can score all of them before the font ever ships. The ones that fire get written down as patterns, and matching patterns is what `GSUB` does. The model turns into a really long list of find and replace rules.
+
+That was neuron 331, which Cloaked walks through [on their page](https://www.cloaked.com/models/cypher-pii). Here's its full score sheet:
+
+| Clue | Points |
+| --- | --- |
+| "Will" is capitalized, has a space after it, and is on both the first name and common word lists | +4 |
+| The next word is capitalized | +1 |
+| The next word is a known last name | +1 |
+| It's a single-letter word | -1 |
+| Always | -5 |
+
+"Will you" scores -1, so the neuron stays off. "Will Smith" scores +1 and it fires. Here's a toy version with two last names and two layers:
+
+```
+lookup layer_one {
+  sub S' lookup flag_surname m i t h;
+  sub C' lookup flag_surname h e n;
+} layer_one;
+
+lookup layer_two {
+  sub W' lookup paint i' lookup paint l' lookup paint l' lookup paint
+      space @flagged;
+} layer_two;
+```
+
+The first lookup finds a last name and swaps its capital for a twin that looks the same but means "a last name starts here." The second one looks for "Will" followed by that flag. (The full version has a few more rules, to skip "Smithson" and clean up the flags.)
+
+!["Will you call Will Smith?" in the demo font, with only the second Will in red](/images/weird-fonts/neuron.webp)
+
+So a neuron is a rule, firing is a glyph swap, and a layer is a lookup. The next layer reads the swapped glyphs just like it reads letters. Cloaked describes doing this for all 862 neurons with a compiler that writes the rules out. Temporary glyphs carry each answer to the next step and get removed before anything is drawn.
+
+Geist Mono Highlight squeezes in a model that _was_ trained, and it reads the line in both directions. The site doesn't get into how the compression works.
+
+::font-demo{name="geist"}
+
+## Okay, but Lua?
+
+The [Moonotype README](https://github.com/Cherry/moonotype) explains this really well and it's worth reading in full. The short version is that the line of glyphs is the machine's memory and the lookups are its instructions:
+
+1. Lookups drop an invisible token next to each keyword, number, and symbol.
+2. The tokens move to the start of the line, out of the way of your text.
+3. An invisible glyph in front of them expands into memory, one glyph per cell. The glyph _is_ the value, so `A.3=7` and `A.3=8` are two different glyphs.
+4. The program counter is another invisible glyph that moves along the tokens.
+5. Each step matches the current token and the cells it needs, then rewrites them.
+6. At the end, the output becomes visible and all the invisible glyphs get deleted. A newline is a glyph that hangs the rest of the text one line lower.
+
+It's the string highlighter from earlier, just with a _lot_ more states.
+
+::font-demo{name="moonotype"}
+
+Fonts can't loop, though. What a rule can do is call other lookups, and those can call more lookups. So the interpreter's main loop is unrolled into a big nest of calls, and every program stops after 7,936 steps. That also means it isn't really Turing complete, since there's no way to write a program that runs forever.
+
+There's a second limit, and it's a fun one. Shapers have to run fonts from strangers, so HarfBuzz gives each line a budget of work based on how long it is. Through version 15.1 that was [4,096 operations per character](https://github.com/harfbuzz/harfbuzz/blob/15.1.0/src/hb-limits.hh), with a minimum of 65,536. How do you give a program more time to run? You add spaces to the end of the line. _Spaces are fuel._ Type `while true do end` and the font prints `error: out of fuel`.
+
+In November, HarfBuzz 15.2 [raised that budget](https://github.com/harfbuzz/harfbuzz/commit/a7bd7bb27) to 65,536 per character. It wasn't for any of this. It was to make room for Duployan, a really complicated shorthand script.
+
+To give you an idea of how far these push things, here's regular Geist Mono next to a few of them:
+
+| Font | Glyphs | Lookups | Share of the file that's `GSUB` |
+| --- | --- | --- | --- |
+| Geist Mono (regular) | 1,159 | 198 | 8% |
+| Geist Hex | 4,596 | 51 | 4% |
+| Stet | 3,711 | 686 | 8% |
+| Moonotype | 20,265 | 5,344 | 88% |
+| Geist Mono Highlight | 48,675 | 3,603 | 81% |
+
+Glyph IDs are 16 bits, so a font maxes out at 65,535 glyphs. Geist Mono Highlight uses about three quarters of them. Shellvetica is right behind it at [around 44,000](https://qiita.com/mikaka/items/64188412c041d351b25a), according to someone who took the file apart.
+
+## Where It Breaks
+
+**Line breaks wipe the memory.** Each line gets shaped by itself, so our string highlighter forgets it was in a string as soon as the text wraps. This is why Shellvetica doesn't want you to press enter.
+
+**Letter spacing turns it off.** CSS says that browsers [shouldn't apply optional ligatures](https://drafts.csswg.org/css-text-3/#letter-spacing-property) when `letter-spacing` isn't zero, and Chrome drops `calt` along with them. Setting `font-feature-settings: "calt"` yourself brings it back. Geist Mono Highlight gets around this by hanging its rules on `rlig`, for _required_ ligatures, which stays on.
+
+![The string font on one line, wrapped onto two lines, and with letter spacing](/images/weird-fonts/wrap.webp)
+
+**It's only paint.** Copy, search, and screen readers all still get the original text. A font that covers up an API key hides it from people looking at your screen and that's it. Cloaked and Blake both say so, to their credit.
+
+**Support is all over the place.** Shellvetica warns that Safari might struggle, and Stet's README has a list of Safari workarounds. Google Docs won't take a custom font at all.
+
+**It isn't free.** In a quick test with HarfBuzz 15, shaping one 57-character line took about 2.8 ms with Geist Mono Highlight. Regular Geist Mono took 0.003 ms. That's still quick enough to type in, but it adds up in a big file.
+
+## Why Now?
+
+People have been doing this for a while. There was a [font that does addition](https://litherum.blogspot.com/2019/03/addition-font.html) in 2019 and a [whole game in a font](https://www.coderelay.io/fontemon.html) in 2021. Heikki Lotvonen made a [syntax highlighting font](https://blog.glyphdrawing.club/font-with-built-in-syntax-highlighting/) in 2024. That same year [llama.ttf](https://github.com/fuglede/llama.ttf) put an actual LLM in one, but it needs a special build of HarfBuzz with WebAssembly turned on. The new ones run in apps you already have.
+
+What's also new is how they're made. Nobody is typing these rules out by hand. Moonotype's font comes out of a TypeScript program. Stet and Smart Fonts come out of Python. Cloaked has its own compiler. The font is a build artifact, and the real project is the thing that generates it. Stet's README also says it was built with Claude, and Cloaked's weights came from a model too.
+
+:::callout{type="note" title="Justin"}
+your take on why this is all happening at once. Is it agents making it cheap to write a weird compiler? One good post kicking off a pile of others?
+:::
+
+## Go Play With One
+
+:::callout{type="note" title="Justin"}
+closing thought. Would you actually use any of these? What would you put in a font?
+:::
+
+If you want to see how one is made, start with the [Smart Fonts source](https://github.com/blakecyze/smart-fonts/tree/main/source/fonts). Each file opens with a short explanation of its trick. Then go read how Moonotype works and question everything.
