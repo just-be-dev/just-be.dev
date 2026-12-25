@@ -1,4 +1,5 @@
 ---
+import { KEYS } from "@/client/hangul-hero/jamo";
 import Layout from "@/layouts/Layout.astro";
 import { resolveAssetUrl } from "@/utils/assets";
 
@@ -11,11 +12,7 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
 >
   <div>
     <div class="max-w-2xl mx-auto">
-      <div class="mobile-message">
-        <h2>MOBILE NOT SUPPORTED</h2>
-        <p>SORRY, THIS GAME IS ONLY SUPPORTED ON DESKTOP (FOR NOW).</p>
-      </div>
-      <div class="arcade-cabinet">
+      <div class="arcade-cabinet" id="cabinet">
         <div class="cabinet-top">
           <div class="marquee">
             <div class="marquee-pattern"></div>
@@ -101,26 +98,58 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
                   id="korean-input"
                   class="opacity-0 absolute pointer-events-none w-0 h-0 overflow-hidden"
                   autocomplete="off"
-                  aria-hidden="true"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  inputmode="none"
+                  tabindex="-1"
+                  aria-label="Type the falling letters"
                 />
               </div>
             </div>
           </div>
+        </div>
+        <div class="cabinet-keys" lang="ko">
+          {
+            (["left", "right"] as const).map((hand) => (
+              <div class="key-pad" id={`keys-${hand}`}>
+                {KEYS.filter((key) => key.hand === hand).map(({ letter, row, x, padX }) => (
+                  <button
+                    type="button"
+                    class="key"
+                    data-letter={letter}
+                    style={`--row: ${row}; --x: ${hand === "left" ? x : x - 5}; --pad-x: ${padX}`}
+                  >
+                    <span class="key-cap">{letter}</span>
+                  </button>
+                ))}
+              </div>
+            ))
+          }
         </div>
         <div class="cabinet-bottom">
           <div class="control-panel">
             <div class="speaker-grill">
               <div class="speaker-pattern"></div>
             </div>
+            <button type="button" id="power-button" class="power-button" aria-label="Turn off">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path
+                  d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"></path>
+              </svg>
+            </button>
             <div class="led-container">
-              <div class="led-housing">
+              <div class="led-housing" id="led">
                 <div class="led-glow"></div>
                 <div class="led-core"></div>
                 <div class="led-highlight"></div>
               </div>
             </div>
             <div class="button-mount">
-              <button id="start-button" class="arcade-start-button off">
+              <button type="button" id="start-button" class="arcade-start-button off">
                 <div class="button-trim">
                   <div class="button-surface">
                     <div class="button-text">시작</div>
@@ -173,10 +202,6 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
       0 0 0 8px color-mix(in srgb, var(--cabinet-color) 75%, black),
       0 10px 20px rgba(0, 0, 0, 0.5);
     border: 1px solid color-mix(in srgb, var(--cabinet-color) 65%, black);
-  }
-
-  .arcade-cabinet::before {
-    display: none;
   }
 
   .cabinet-top {
@@ -274,10 +299,6 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     opacity: 0.85;
   }
 
-  .speaker-inner {
-    display: none;
-  }
-
   .button-mount {
     position: relative;
     width: 92px;
@@ -329,24 +350,6 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     z-index: 0;
   }
 
-  .arcade-start-button:active + .button-mount {
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.8),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.2);
-  }
-
-  .arcade-start-button.active + .button-mount {
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.8),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.2);
-  }
-
-  .arcade-start-button.active:active + .button-mount {
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.8),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.2);
-  }
-
   .button-trim {
     position: relative;
     width: 100%;
@@ -373,6 +376,15 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     transform-style: preserve-3d;
     transform: translateZ(15px);
     z-index: 1;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .arcade-start-button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
   }
 
   .arcade-start-button:active .button-surface {
@@ -625,12 +637,15 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     background: #000;
     position: relative;
     overflow: hidden;
-    min-height: 400px;
+    aspect-ratio: 4 / 3;
   }
 
-  #game-container canvas {
-    border-radius: 0;
+  .game-screen :global(canvas) {
+    position: absolute;
+    inset: 0;
     display: block;
+    width: 100%;
+    height: 100%;
   }
 
   @keyframes flicker {
@@ -872,54 +887,6 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     opacity: 1;
   }
 
-  @keyframes ledPulse {
-    0%,
-    100% {
-      opacity: 0.3;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  .arcade-start-button.off .button-surface {
-    background: radial-gradient(
-      circle at 30% 30%,
-      color-mix(in srgb, var(--button-color-off) 85%, white),
-      var(--button-color-off) 60%,
-      color-mix(in srgb, var(--button-color-off) 85%, black)
-    );
-    box-shadow:
-      0 0 30px var(--button-glow-off),
-      0 0 60px var(--button-glow-off),
-      0 0 90px var(--button-glow-off),
-      inset 0 0 15px rgba(255, 255, 255, 0.8),
-      inset 2px 2px 2px rgba(255, 255, 255, 0.5),
-      inset -2px -2px 2px rgba(0, 0, 0, 0.3);
-  }
-
-  .arcade-start-button.off:active .button-surface {
-    box-shadow:
-      0 0 15px var(--button-glow-off),
-      0 0 30px var(--button-glow-off),
-      0 0 45px var(--button-glow-off),
-      inset 0 0 8px rgba(255, 255, 255, 0.5);
-  }
-
-  .arcade-start-button.off .button-base {
-    background: color-mix(in srgb, var(--button-color-off) 85%, black);
-  }
-
-  @keyframes ledPulse {
-    0%,
-    100% {
-      opacity: 0.3;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
   .arcade-start-button.off .button-surface {
     background: radial-gradient(
       circle at 30% 30%,
@@ -964,63 +931,303 @@ const assetBase = (await resolveAssetUrl("games/hangul-hero")) ?? "/assets/games
     animation: gradient 3s ease infinite;
   }
 
-  /* Mobile message styles */
-  .mobile-message {
+  .cabinet-keys,
+  .power-button {
     display: none;
-    text-align: center;
-    padding: 2rem;
-    background: #000;
-    border: 4px solid #333;
-    border-radius: 8px;
-    margin: 2rem auto;
-    max-width: 90%;
-    position: relative;
-    overflow: hidden;
   }
 
-  .mobile-message::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background:
-      linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-    background-size: 8px 8px;
-    opacity: 0.1;
-    pointer-events: none;
-  }
-
-  .mobile-message h2 {
-    font-family: "Press Start 2P", "Courier New", Courier, monospace;
-    color: #ff3366;
-    font-size: 1.2rem;
-    margin-bottom: 1rem;
-    text-shadow: 2px 2px 0 #000;
-  }
-
-  .mobile-message p {
-    font-family: "Press Start 2P", "Courier New", Courier, monospace;
-    color: #fff;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    text-shadow: 2px 2px 0 #000;
-  }
-
-  /* Hide game on mobile */
-  @media (max-width: 768px) {
+  /*
+   * Touch and small windows. This query is repeated in src/client/hangul-hero/index.ts, so
+   * change both.
+   */
+  @media (pointer: coarse), (max-width: 768px), (max-height: 500px) {
+    /* Switched off, it's a small cabinet in the page. */
     .arcade-cabinet {
+      --edge: 1rem;
+      padding: var(--edge);
+      /* Keeps the screen's glass under the site's tab bar. */
+      isolation: isolate;
+    }
+
+    .cabinet-top {
+      margin: calc(-1 * var(--edge)) calc(-1 * var(--edge)) 0.75rem;
+      padding: 1rem;
+    }
+
+    .cabinet-bottom {
+      margin: 0.75rem calc(-1 * var(--edge)) calc(-1 * var(--edge));
+      padding: 0.75rem;
+    }
+
+    .marquee {
+      padding: 1rem;
+    }
+
+    .marquee-title :global(span) {
+      font-size: clamp(1.75rem, 12vmin, 5rem);
+    }
+
+    .game-screen {
+      max-height: 36dvh;
+    }
+
+    .screen-bezel {
+      padding: 0.5rem;
+    }
+
+    .control-panel {
+      padding: 1.5rem 1rem;
+    }
+
+    .speaker-grill {
+      width: 100px;
+      margin-left: -0.5rem;
+    }
+
+    /* Switched on, it fills the screen like a handheld and brings out its own keyboard. */
+    .arcade-cabinet.is-on {
+      --gap: 0.5rem;
+      --key-height: clamp(44px, 7.4dvh, 68px);
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      grid-template:
+        "marquee controls" auto
+        "screen screen" minmax(0, 1fr)
+        "keys keys" auto / minmax(0, 1fr) auto;
+      gap: var(--gap);
+      padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
+        max(0.75rem, env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .is-on .cabinet-top,
+    .is-on .cabinet-bottom,
+    .is-on .control-panel {
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .is-on .cabinet-top {
+      grid-area: marquee;
+      display: grid;
+    }
+
+    .is-on .cabinet-bottom {
+      grid-area: controls;
+    }
+
+    .is-on .marquee {
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    .marquee-title {
+      white-space: nowrap;
+    }
+
+    .is-on .marquee-title {
+      padding: 0;
+    }
+
+    .is-on .marquee-title :global(span) {
+      font-size: clamp(1.25rem, 7vw, 2rem);
+    }
+
+    .is-on .control-panel {
+      min-height: 0;
+      gap: 0.625rem;
+    }
+
+    .is-on .speaker-grill {
       display: none;
     }
 
-    .mobile-message {
-      display: block;
+    .is-on .led-container {
+      margin: 0;
     }
 
-    .text-center.mt-4 {
+    .is-on .button-mount {
+      width: 58px;
+      height: 58px;
+      border-radius: 11px;
+    }
+
+    .is-on .arcade-start-button {
+      width: 46px;
+      height: 46px;
+    }
+
+    .is-on .button-text {
+      font-size: 18px;
+    }
+
+    .is-on .power-button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      color: color-mix(in srgb, var(--cabinet-color) 35%, black);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .is-on .screen-bezel {
+      grid-area: screen;
+      min-height: 0;
+    }
+
+    .is-on .screen-bezel,
+    .is-on .screen-container,
+    .is-on .screen-content {
+      display: grid;
+    }
+
+    .is-on .game-screen {
+      max-height: none;
+      aspect-ratio: auto;
+    }
+
+    .is-on .cabinet-keys {
+      grid-area: keys;
+      display: flex;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .key-pad {
+      position: relative;
+      flex: 1 1 50%;
+      height: calc(3 * var(--key-height));
+      touch-action: none;
+    }
+
+    .key {
+      position: absolute;
+      top: calc(var(--row) * var(--key-height));
+      left: calc(var(--x) * 20%);
+      width: 20%;
+      height: var(--key-height);
+      padding: 2px 2px 5px;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .key-cap {
+      --cap: color-mix(in srgb, #45b7d1 32%, white);
+      display: grid;
+      place-items: center;
+      height: 100%;
+      color: #1a1a1a;
+      font-family: Arial, sans-serif;
+      font-size: clamp(20px, 5.6vmin, 30px);
+      font-weight: 700;
+      line-height: 1;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--cap) 70%, white), var(--cap));
+      border-radius: 7px;
+      box-shadow:
+        0 3px 0 color-mix(in srgb, var(--cap) 55%, black),
+        0 4px 5px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    #keys-right .key-cap {
+      --cap: color-mix(in srgb, #ff6b6b 32%, white);
+    }
+
+    .key:global(.hit) .key-cap {
+      --cap: #4ade80;
+    }
+
+    .key:global(.wrong) .key-cap {
+      --cap: #ff3380;
+      color: white;
+    }
+
+    .key:global(.down) .key-cap {
+      transform: translateY(3px);
+      box-shadow:
+        0 0 0 color-mix(in srgb, var(--cap) 55%, black),
+        inset 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    :global(html.hangul-hero-on) {
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--cabinet-color);
+    }
+  }
+
+  /* A phone on its side: one pad for each thumb, with the screen between them. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .arcade-cabinet.is-on {
+      --key-height: clamp(44px, 17dvh, 64px);
+      --pad-width: clamp(150px, 26vw, 280px);
+      grid-template:
+        "marquee screen controls" auto
+        "left screen right" minmax(0, 1fr) / var(--pad-width) minmax(0, 1fr) var(--pad-width);
+    }
+
+    .is-on .marquee-title :global(span) {
+      font-size: clamp(1.25rem, 3.6vw, 2rem);
+    }
+
+    .is-on .control-panel {
+      justify-content: flex-end;
+    }
+
+    .is-on .cabinet-keys {
+      display: contents;
+    }
+
+    .is-on .key-pad {
+      align-self: end;
+    }
+
+    .is-on #keys-left {
+      grid-area: left;
+    }
+
+    .is-on #keys-right {
+      grid-area: right;
+    }
+
+    .is-on .key {
+      left: calc(var(--pad-x) * 20%);
+    }
+  }
+
+  /* No room for the letters beside the title */
+  @media (max-width: 600px), (max-height: 500px) {
+    .marquee-decoration {
       display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen-content,
+    .marquee::before,
+    .marquee-pattern,
+    .marquee-title,
+    .animate-gradient {
+      animation: none;
     }
   }
 
