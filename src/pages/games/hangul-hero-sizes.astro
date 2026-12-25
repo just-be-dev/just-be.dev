@@ -1,0 +1,99 @@
+---
+
+---
+
+<html>
+  <head><meta charset="utf-8" /><title>Sizes</title></head>
+  <body style="margin:4px;background:#ddd;font:12px monospace">
+    <button id="report">Report</button>
+    <button id="type">Type letters</button>
+    <button id="syllables">Type syllables</button>
+    <button id="turn">Turn</button>
+    <button id="tap">Tap gaps</button>
+    <button id="hide">Leave tab</button>
+    <button id="show">Come back</button>
+    <button id="keys">Real keyboard</button>
+    <div id="frames"></div>
+    <pre id="out"></pre>
+    <script is:inline>
+      const n = new URLSearchParams(location.search).get("n") ?? "390x664";
+      const logs = [];
+      const frames = n.split(",").map((size) => {
+        const [w, h] = size.split("x").map(Number);
+        const f = document.createElement("iframe");
+        f.width = w;
+        f.height = h;
+        f.title = size;
+        f.allow = "autoplay";
+        f.style = "border:1px solid #000;margin:2px;vertical-align:top";
+        document.getElementById("frames").append(f);
+        f.src = "/games/hangul-hero/";
+        const poll = setInterval(() => {
+          const win = f.contentWindow;
+          if (!win.AudioBufferSourceNode || win.__hooked || win.location.href === "about:blank") return;
+          win.__hooked = true;
+          clearInterval(poll);
+          const start = win.AudioBufferSourceNode.prototype.start;
+          win.AudioBufferSourceNode.prototype.start = function (...args) {
+            logs.push(`start ${this.buffer?.duration.toFixed(1)}s x${this.playbackRate.value.toFixed(1)} ch${this.buffer?.numberOfChannels} ctx=${this.context.state} offset=${(args[1] ?? 0).toFixed(1)}`);
+            return start.apply(this, args);
+          };
+          for (const level of ["warn", "error"]) {
+            const old = win.console[level];
+            win.console[level] = (...a) => { logs.push(`${level}: ${a.join(" ")}`); old(...a); };
+          }
+          win.addEventListener("error", (e) => logs.push(`uncaught: ${e.message}`));
+          win.addEventListener("unhandledrejection", (e) => logs.push(`rejected: ${e.reason}`));
+        }, 5);
+        return f;
+      });
+      const $ = (id) => document.getElementById(id);
+      $("report").onclick = () => {
+        const win = frames[0].contentWindow;
+        const files = win.performance.getEntriesByType("resource").filter((r) => /mp3|ttf|hangul-hero.*js/.test(r.name))
+          .map((r) => `${r.name.split("/").pop()} ${r.responseStatus} ${r.encodedBodySize}`);
+        const fonts = [...win.document.fonts].filter((f) => /Hangul Hero/.test(f.family)).map((f) => `${f.family} ${f.status}`);
+        const doc = win.document;
+        $("out").textContent = [...logs, ...files, ...fonts,
+          `focus: ${doc.activeElement?.id || doc.activeElement?.tagName}`,
+          `scroll: ${doc.documentElement.scrollWidth}x${doc.documentElement.scrollHeight} on=${doc.documentElement.className} vp=${doc.querySelector("meta[name=viewport]").content}`,
+          `best: ${win.localStorage.getItem("hangul-hero:best")}`,
+          `keys: ${[...doc.querySelectorAll(".key")].slice(0, 1).map((k) => JSON.stringify(k.getBoundingClientRect()))}`,
+        ].join("\n");
+      };
+      const send = (text, composing) => {
+        const win = frames[0].contentWindow;
+        const input = win.document.getElementById("korean-input");
+        input.value = text;
+        input.dispatchEvent(new win.InputEvent("input", { bubbles: true, inputType: composing ? "insertCompositionText" : "insertText", data: text }));
+      };
+      $("type").onclick = () => [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ"].forEach((l) => send(l));
+      $("syllables").onclick = () => ["ㅂ", "비", "ㅋ", "큐", "ㅁ", "모", "ㅌ", "튜"].forEach((l) => send(l, true));
+      $("turn").onclick = () => frames.forEach((f) => ([f.width, f.height] = [f.height, f.width]));
+      const visible = (hidden) => {
+        const doc = frames[0].contentDocument;
+        Object.defineProperty(doc, "hidden", { configurable: true, get: () => hidden });
+        doc.dispatchEvent(new Event("visibilitychange"));
+      };
+      $("hide").onclick = () => visible(true);
+      $("show").onclick = () => visible(false);
+      // A keyboard connected to a tablet: nothing has focus and the page's shortcuts are listening.
+      $("keys").onclick = () => {
+        const win = frames[0].contentWindow;
+        win.document.activeElement?.blur();
+        for (const key of ["ㄱ", "b", " "]) win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key, code: key === " " ? "Space" : "", bubbles: true, cancelable: true }));
+        logs.push(`after keys: ${win.location.pathname} ${win.document.getElementById("start-button").className}`);
+      };
+      // Touch each gap between two keys and see that something is played.
+      $("tap").onclick = () => {
+        const win = frames[0].contentWindow;
+        const keys = [...win.document.querySelectorAll(".key")].map((k) => k.getBoundingClientRect());
+        const pad = win.document.getElementById("keys-left");
+        const down = (x, y, id) => pad.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: y, pointerId: id, pointerType: "touch" }));
+        down(keys[0].right + 0.5, keys[0].top + 5, 11);
+        down(keys[7].left + 3, keys[7].top + 5, 12);
+        $("out").textContent = [...win.document.querySelectorAll(".key.down")].map((k) => `${k.dataset.letter} ${k.className}`).join("\n");
+      };
+    </script>
+  </body>
+</html>
